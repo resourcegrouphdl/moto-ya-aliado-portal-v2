@@ -65,7 +65,7 @@
       @for (plan of planesComparacion(); track plan.semanas) {
         <div class="plan-card" [class.plan-card--destacado]="plan.semanas === planDestacadoSemanas()">
           <span class="plan-card__semanas">{{ plan.semanas }} SEM</span>
-          <span class="plan-card__cuota">S/ {{ plan.cuotaSemanal | number: '1.0-0' }}</span>
+          <span class="plan-card__cuota">S/ {{ plan.cuotaSemanal | number: '1.2-2' }}</span>
           <span class="plan-card__label">por semana</span>
         </div>
       } @empty {
@@ -118,7 +118,7 @@
       </div>
 
       <div class="tarjeta-cliente__cuota">
-        <div class="tarjeta-cliente__cuota-num"><small>S/</small>{{ r.cuotaBase | number: '1.0-0' }}</div>
+        <div class="tarjeta-cliente__cuota-num"><small>S/</small>{{ r.cuotaBase | number: '1.2-2' }}</div>
         <div class="tarjeta-cliente__cuota-meta">
           <span class="tarjeta-cliente__cuota-meta-top">por semana</span>
           <span class="tarjeta-cliente__cuota-meta-bottom">Empieza a rodar esta semana</span>
