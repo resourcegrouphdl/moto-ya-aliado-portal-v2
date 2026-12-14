@@ -1,68 +1,55 @@
-<mt-page-header title="Mis comisiones" description="Comisión generada por cada contrato activado que originaste." />
+<mt-page-header title="Mis ventas" description="Cada venta cuenta cuando el contrato se firma." />
 
 @if (error()) {
   <mt-alert variant="error" title="Algo no salió bien">{{ error() }}</mt-alert>
-} @else if (loading()) {
-  <p class="comisiones-loading">Cargando comisiones…</p>
-} @else if (comisiones().length === 0) {
-  <mt-empty-state
-    icon="payments"
-    title="Sin comisiones todavía"
-    description="Cuando uno de tus contratos se active, tu comisión va a aparecer aquí."
-  />
-} @else {
-  <mt-card [padded]="false">
-    <ul class="comisiones-list">
-      @for (c of comisiones(); track c.id) {
-        <li class="comisiones-list__item">
-          <div class="comisiones-list__main">
-            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
-            <span class="comisiones-list__meta"
-              >{{ c.clienteNombre ?? 'Cliente sin nombre' }}{{ c.vehiculoDescripcion ? ' · ' + c.vehiculoDescripcion : '' }}</span
-            >
-            <span class="comisiones-list__meta">Generada {{ c.creadoEn | mtDate }}</span>
-          </div>
-
-          <div class="comisiones-list__estado">
-            <strong>S/ {{ c.monto.toLocaleString('es-PE', { minimumFractionDigits: 2 }) }}</strong>
-            <mt-badge [variant]="estadoVariant[c.estado]">{{ estadoLabel[c.estado] }}</mt-badge>
-            @if (c.pagadoEn) {
-              <span class="comisiones-list__meta">Pagada {{ c.pagadoEn | mtDate }}</span>
-            }
-            @if (c.comprobanteUrl) {
-              <a [href]="c.comprobanteUrl" target="_blank" rel="noopener">Ver comprobante</a>
-            }
-          </div>
-        </li>
-      }
-    </ul>
-  </mt-card>
 }
-
 @if (errorLegado()) {
   <mt-alert variant="error" title="Algo no salió bien">{{ errorLegado() }}</mt-alert>
-} @else if (loadingLegado()) {
-  <p class="comisiones-loading">Cargando comisiones de contratos anteriores…</p>
-} @else if (comisionesLegado().length > 0) {
-  <h2 class="comisiones-legado__titulo">Contratos anteriores</h2>
-  <mt-card [padded]="false">
-    <ul class="comisiones-list">
-      @for (c of comisionesLegado(); track c.id) {
-        <li class="comisiones-list__item">
-          <div class="comisiones-list__main">
-            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
-            <span class="comisiones-list__meta">{{ c.clienteNombre ?? 'Cliente sin nombre' }}</span>
-          </div>
+}
 
-          <div class="comisiones-list__estado">
-            <strong>S/ {{ c.montoComision.toLocaleString('es-PE', { minimumFractionDigits: 2 }) }}</strong>
-            <mt-badge [variant]="estadoLegadoVariant[c.estado]">{{ estadoLegadoLabel[c.estado] }}</mt-badge>
-            @if (c.pagadoEn) {
-              <span class="comisiones-list__meta">Pagada {{ c.pagadoEn | mtDate }}</span>
+@if (loading() || loadingLegado()) {
+  <p class="ventas-loading">Cargando tus ventas…</p>
+} @else {
+  @if (!error() && !errorLegado()) {
+    <dl class="ventas-conteo">
+      <div><dt>Este mes</dt><dd>{{ ventasDelMes() }}</dd></div>
+      <div><dt>En total</dt><dd>{{ comisiones().length + anteriores().length }}</dd></div>
+    </dl>
+  }
+
+  @if (comisiones().length > 0) {
+    <mt-card [padded]="false">
+      <ul class="ventas-list">
+        @for (c of comisiones(); track c.contratoId) {
+          <li class="ventas-list__item">
+            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
+            <span class="ventas-list__meta"
+              >{{ c.clienteNombre ?? 'Cliente sin nombre' }}{{ c.vehiculoDescripcion ? ' · ' + c.vehiculoDescripcion : '' }}</span
+            >
+            @if (c.fechaFirma) {
+              <span class="ventas-list__meta">Firmado {{ c.fechaFirma | mtDate }}</span>
             }
-          </div>
-        </li>
-      }
-    </ul>
-  </mt-card>
+          </li>
+        }
+      </ul>
+    </mt-card>
+  }
+
+  @if (anteriores().length > 0) {
+    <h2 class="ventas-legado__titulo">Contratos anteriores</h2>
+    <mt-card [padded]="false">
+      <ul class="ventas-list">
+        @for (c of anteriores(); track c.id) {
+          <li class="ventas-list__item">
+            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
+            <span class="ventas-list__meta">{{ c.clienteNombre ?? 'Cliente sin nombre' }}</span>
+          </li>
+        }
+      </ul>
+    </mt-card>
+  }
+
+  @if (!error() && !errorLegado() && comisiones().length === 0 && anteriores().length === 0) {
+    <mt-empty-state icon="two_wheeler" title="Sin ventas todavía" description="Cuando uno de tus contratos se firme, la venta va a aparecer aquí." />
+  }
 }

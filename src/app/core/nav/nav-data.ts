@@ -17,7 +17,7 @@ export const NAV_SECTIONS_POR_ROL: Record<RolAliado, NavSection[]> = {
       ]
     }
   ],
-  // El vendedor libre usa las mismas herramientas que el ejecutivo (sin «Mis comisiones» hasta que exista su liquidación).
+  // El vendedor libre usa las mismas herramientas que el ejecutivo (sin «Mis ventas» hasta que exista su liquidación).
   VENDEDOR_LIBRE: [
     {
       title: 'Vendedor libre',
@@ -37,7 +37,7 @@ export const NAV_SECTIONS_POR_ROL: Record<RolAliado, NavSection[]> = {
         { label: 'Nueva solicitud', icon: 'assignment_add', route: '/ejecutivo/solicitud' },
         { label: 'SOAT', icon: 'verified_user', route: '/ejecutivo/soat' },
         { label: 'Calculadora', icon: 'calculate', route: '/ejecutivo/calculadora' },
-        { label: 'Mis comisiones', icon: 'payments', route: '/ejecutivo/comisiones' }
+        { label: 'Mis ventas', icon: 'two_wheeler', route: '/ejecutivo/comisiones' }
       ]
     }
   ]
