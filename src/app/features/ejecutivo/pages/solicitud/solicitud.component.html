@@ -111,7 +111,7 @@
           [errorMessage]="formTitular.controls.direccion.touched && formTitular.controls.direccion.invalid
             ? 'Escribe la dirección tal como figura en el recibo'
             : ''"
-          hint="Escríbela tal como figura en el recibo de servicios — el mapa de abajo es solo para ubicar el domicilio"
+          hint="Escríbela tal como figura en el recibo de servicios"
         />
         <mt-input
           class="span-12"
@@ -120,20 +120,6 @@
           hint="Cómo llegar: «frente al parque», «casa azul de dos pisos», «a media cuadra del mercado»"
         />
       </form>
-
-      <h3 class="form-section-title">
-        <mt-icon name="location_on" [size]="16" />
-        Ubicación
-      </h3>
-      <mt-gps-picker
-        class="wizard-gps"
-        label="Ubicación GPS del domicilio del titular"
-        [esRequerido]="true"
-        [direccionTexto]="direccionTitularTexto()"
-        (addressParsed)="onDireccionTitularParsed($event)"
-        (coordenadasCambiadas)="onCoordenadasTitular($event)"
-        (usarDireccionSugerida)="onUsarDireccionSugeridaTitular($event)"
-      />
 
       <div card-footer class="step-actions">
         <span class="step-actions__hint">
@@ -295,7 +281,7 @@
           [errorMessage]="formAvalista.controls.direccion.touched && formAvalista.controls.direccion.invalid
             ? 'Escribe la dirección tal como figura en el recibo'
             : ''"
-          hint="Escríbela tal como figura en el recibo de servicios — el mapa de abajo es solo para ubicar el domicilio"
+          hint="Escríbela tal como figura en el recibo de servicios"
         />
         <mt-input
           class="span-12"
@@ -304,20 +290,6 @@
           hint="Cómo llegar: «frente al parque», «casa azul de dos pisos», «a media cuadra del mercado»"
         />
       </form>
-
-      <h3 class="form-section-title">
-        <mt-icon name="location_on" [size]="16" />
-        Ubicación
-      </h3>
-      <mt-gps-picker
-        class="wizard-gps"
-        label="Ubicación GPS del domicilio del aval"
-        [esRequerido]="true"
-        [direccionTexto]="direccionAvalistaTexto()"
-        (addressParsed)="onDireccionAvalistaParsed($event)"
-        (coordenadasCambiadas)="onCoordenadasAvalista($event)"
-        (usarDireccionSugerida)="onUsarDireccionSugeridaAvalista($event)"
-      />
 
       <div card-footer class="step-actions">
         <span class="step-actions__hint">Paso {{ pasoIndex() + 1 }} de {{ pasos.length }}</span>
