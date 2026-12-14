@@ -61,3 +61,12 @@ export const ESTADO_COMISION_LEGADO_LABEL: Record<EstadoComisionLegado, string> 
   EN_PROCESO: 'En proceso',
   PAGADO: 'Pagada'
 };
+
+/** Contrato firmado de una solicitud propia (DEC-260). */
+export interface MiVenta {
+  contratoId: string;
+  numeroContrato: string | null;
+  clienteNombre: string | null;
+  vehiculoDescripcion: string | null;
+  fechaFirma: string | null;
+}

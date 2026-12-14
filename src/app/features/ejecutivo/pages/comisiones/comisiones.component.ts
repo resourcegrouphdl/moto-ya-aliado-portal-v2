@@ -1,40 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { TesoreriaApiService } from '../../../../core/tesoreria/tesoreria-api.service';
-import {
-  ComisionLegadoResumen,
-  ComisionResumen,
-  ESTADO_COMISION_LABEL,
-  ESTADO_COMISION_LEGADO_LABEL,
-  EstadoComision,
-  EstadoComisionLegado
-} from '../../../../core/tesoreria/tesoreria.models';
+import { ComisionLegadoResumen, MiVenta } from '../../../../core/tesoreria/tesoreria.models';
 import { MtDatePipe } from '../../../../shared/pipes/mt-date.pipe';
 import { AlertComponent } from '../../../../shared/ui/alert/alert.component';
-import { BadgeComponent, BadgeVariant } from '../../../../shared/ui/badge/badge.component';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
 import { EmptyStateComponent } from '../../../../shared/ui/empty-state/empty-state.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 
-const ESTADO_VARIANT: Record<EstadoComision, BadgeVariant> = {
-  PENDIENTE: 'warning',
-  PAGADA: 'success'
-};
-
-const ESTADO_LEGADO_VARIANT: Record<EstadoComisionLegado, BadgeVariant> = {
-  PENDIENTE: 'warning',
-  EN_PROCESO: 'warning',
-  PAGADO: 'success'
-};
+/** «2026-12» según el reloj de Lima. */
+const mesDeLima = (fecha: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(fecha).slice(0, 7);
 
 /**
- * Comisión propia por cada contrato TIENDA_ALIADA que este vendedor originó
- * y que llegó a activarse (BC-06, §9.7 — "comisión solo al activarse el
- * contrato"). Scoped a sesion.usuarioId(), solo lectura — marcar como pagada
- * es backoffice de Finanzas.
+ * Ventas propias del vendedor aliado: los contratos que originó y llegaron a activarse (BC-06 §9.7). Se cuentan desde las comisiones que genera cada
+ * activación, pero **no se muestran montos ni estado de pago** (DEC-260).
  */
 @Component({
   standalone: true,
-  imports: [PageHeaderComponent, EmptyStateComponent, AlertComponent, CardComponent, BadgeComponent, MtDatePipe],
+  imports: [PageHeaderComponent, EmptyStateComponent, AlertComponent, CardComponent, MtDatePipe],
   templateUrl: './comisiones.component.html',
   styleUrl: './comisiones.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -42,7 +24,7 @@ const ESTADO_LEGADO_VARIANT: Record<EstadoComisionLegado, BadgeVariant> = {
 export class ComisionesComponent {
   private readonly api = inject(TesoreriaApiService);
 
-  protected readonly comisiones = signal<ComisionResumen[]>([]);
+  protected readonly comisiones = signal<MiVenta[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
@@ -50,11 +32,17 @@ export class ComisionesComponent {
   protected readonly loadingLegado = signal(true);
   protected readonly errorLegado = signal<string | null>(null);
 
-  protected readonly estadoLabel = ESTADO_COMISION_LABEL;
-  protected readonly estadoVariant = ESTADO_VARIANT;
+  /** Las migradas que ya vienen como contrato firmado no se cuentan dos veces. */
+  protected readonly anteriores = computed(() => {
+    const firmados = new Set(this.comisiones().map((v) => v.numeroContrato));
+    return this.comisionesLegado().filter((c) => !firmados.has(c.numeroContrato));
+  });
 
-  protected readonly estadoLegadoLabel = ESTADO_COMISION_LEGADO_LABEL;
-  protected readonly estadoLegadoVariant = ESTADO_LEGADO_VARIANT;
+  protected readonly ventasDelMes = computed(() => {
+    const mes = mesDeLima(new Date());
+    // fechaFirma ya es una fecha de Lima: se compara como texto, sin pasar por Date.
+    return this.comisiones().filter((v) => v.fechaFirma?.startsWith(mes)).length;
+  });
 
   constructor() {
     this.cargar();
@@ -64,14 +52,14 @@ export class ComisionesComponent {
   private cargar(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.api.misComisiones().subscribe({
+    this.api.misVentas().subscribe({
       next: (comisiones) => {
         this.comisiones.set(comisiones);
         this.loading.set(false);
       },
       error: () => {
         this.loading.set(false);
-        this.error.set('No se pudo cargar tus comisiones.');
+        this.error.set('No se pudo cargar tus ventas.');
       }
     });
   }
@@ -88,7 +76,7 @@ export class ComisionesComponent {
       },
       error: () => {
         this.loadingLegado.set(false);
-        this.errorLegado.set('No se pudo cargar tus comisiones de contratos anteriores.');
+        this.errorLegado.set('No se pudo cargar tus ventas de contratos anteriores.');
       }
     });
   }
