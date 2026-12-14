@@ -6,7 +6,6 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, combineLatest, debounceTime, forkJoin, map, of, startWith, switchMap } from 'rxjs';
 
 import { AlertComponent } from '../../../../shared/ui/alert/alert.component';
-import { BadgeComponent } from '../../../../shared/ui/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
 import { InputComponent } from '../../../../shared/ui/input/input.component';
@@ -65,7 +64,6 @@ const SEMANAS_COMPARACION = [32, 42, 52] as const;
     DecimalPipe,
     ReactiveFormsModule,
     AlertComponent,
-    BadgeComponent,
     ButtonComponent,
     CardComponent,
     InputComponent,

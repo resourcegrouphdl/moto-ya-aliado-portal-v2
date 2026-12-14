@@ -2,16 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SolicitudDocumentosService } from '../../../../core/documentos/solicitud-documentos.service';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, catchError, debounceTime, distinctUntilChanged, filter, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
+
+import { GeocodificadorService } from '../../../../core/geo/geocodificador.service';
 
 import { AlertComponent } from '../../../../shared/ui/alert/alert.component';
 import { BadgeComponent } from '../../../../shared/ui/badge/badge.component';
 import { ButtonComponent } from '../../../../shared/ui/button/button.component';
 import { WizardStepperComponent } from '../../../../shared/ui/wizard-stepper/wizard-stepper.component';
 import { CardComponent } from '../../../../shared/ui/card/card.component';
-import { Coordenadas, DireccionParseada, GpsPickerComponent } from '../../../../shared/ui/gps-picker/gps-picker.component';
 import {
   DocumentoIdentidadExtraido,
   DocumentoIdentidadUploadComponent
@@ -94,16 +95,6 @@ interface ValorIdentidad {
   email?: string;
 }
 
-/** Lo que el mapa propone como dirección: se copia a la ubicación del formulario tal cual (nombres ya del catálogo). */
-function ubicacionDesdeParseada(parseada: DireccionParseada): UbicacionSeleccionada {
-  return {
-    ubigeoDistrito: parseada.ubigeoDistrito ?? null,
-    departamento: parseada.departamento ?? '',
-    provincia: parseada.provincia ?? '',
-    distrito: parseada.distrito ?? ''
-  };
-}
-
 const PASOS: { id: Paso; etiqueta: string; icono: string }[] = [
   { id: 'titular', etiqueta: 'Titular', icono: 'person' },
   { id: 'documentos-titular', etiqueta: 'Docs. titular', icono: 'upload_file' },
@@ -168,8 +159,8 @@ const RELACIONES: SelectOption<string>[] = [
  * la fecha (edadDe(...)) para que el vendedor nunca tenga que restar años.
  *
  * Aval: por regulación pasó a ser siempre obligatorio (ya no se puede omitir
- * el paso) — titular y aval capturan la misma dirección+GPS de vivienda vía
- * mt-gps-picker.
+ * el paso) — titular y aval capturan la misma dirección de vivienda. El GPS
+ * ya no se marca acá: llega con la verificación de domicilio por enlace (DEC-030).
  *
  * Antifraude/continuidad: al resolver el titular se consulta su historial
  * (incluye solicitudes migradas de Firestore); al agregar el aval se
@@ -216,7 +207,6 @@ const RELACIONES: SelectOption<string>[] = [
     BadgeComponent,
     ButtonComponent,
     CardComponent,
-    GpsPickerComponent,
     DocumentoIdentidadUploadComponent,
     DocumentoUploadComponent,
     IconComponent,
@@ -233,6 +223,7 @@ const RELACIONES: SelectOption<string>[] = [
 })
 export class SolicitudComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly geocodificador = inject(GeocodificadorService);
   private readonly api = inject(OriginacionApiService);
   private readonly documentosSolicitud = inject(SolicitudDocumentosService);
   private readonly route = inject(ActivatedRoute);
@@ -367,8 +358,6 @@ export class SolicitudComponent {
   // Puentea el FormControl reactivo a una signal — bajo OnPush, leer
   // formTitular.value.direccion directamente en el template no se refresca
   // en cada tecla porque el evento nace dentro de mt-input, no en esta vista.
-  protected readonly direccionTitularTexto = toSignal(this.formTitular.controls.direccion.valueChanges, { initialValue: '' });
-  protected readonly direccionAvalistaTexto = toSignal(this.formAvalista.controls.direccion.valueChanges, { initialValue: '' });
 
   // Verificación de correo (2026-08-16, solo titular — ver docblock de la clase). Enforcement de frontend: si el
   // vendedor tecleó un correo, correoVerificado debe quedar true antes de poder continuar (ver continuarTitular()).
@@ -603,6 +592,8 @@ export class SolicitudComponent {
   protected readonly puedeContinuarReferencias = computed(() => this.referencias().length >= 2);
 
   constructor() {
+    this.ubicarDomicilio(this.formTitular);
+    this.ubicarDomicilio(this.formAvalista);
     this.configurarDocumentoTitular();
     this.configurarDocumentoAvalista();
 
@@ -617,6 +608,28 @@ export class SolicitudComponent {
       this.modoContinuar.set(true);
       this.cargarExpediente(idExistente);
     }
+  }
+
+  /**
+   * Pone las coordenadas del domicilio según lo escrito. Una ubicación ya guardada se respeta mientras nadie edite la dirección; si se edita y
+   * no se encuentra, queda vacía para no comparar la foto contra un punto de otra dirección.
+   */
+  private ubicarDomicilio(form: typeof this.formTitular | typeof this.formAvalista): void {
+    (form as typeof this.formTitular).valueChanges
+      .pipe(
+        map(() => {
+          const { direccion, ubicacion } = (form as typeof this.formTitular).getRawValue();
+          return direccion.trim().length > 5 ? [direccion.trim(), ubicacion.distrito, ubicacion.provincia].filter(Boolean).join(', ') : '';
+        }),
+        debounceTime(700),
+        distinctUntilChanged(),
+        filter((consulta) => !!consulta && (form.controls.direccion.dirty || form.controls.latitud.value == null)),
+        switchMap((consulta) => this.geocodificador.buscar(consulta)),
+        takeUntilDestroyed()
+      )
+      .subscribe((punto) =>
+        (form as typeof this.formTitular).patchValue({ latitud: punto?.latitud ?? null, longitud: punto?.longitud ?? null })
+      );
   }
 
   /** Precarga titular/aval/vehículo/referencias/documentos de una solicitud INCOMPLETA existente y posiciona el wizard en el primer paso que falta. */
@@ -995,37 +1008,6 @@ export class SolicitudComponent {
       ...(datos.fechaNacimiento ? { fechaNacimiento: datos.fechaNacimiento } : {}),
       ...(datos.nacionalidad ? { nacionalidad: datos.nacionalidad } : {})
     });
-  }
-
-  /**
-   * El picker resuelve el distrito contra el catálogo antes de emitir (ver `GpsPickerComponent`): si el texto que
-   * devolvió Google no es un distrito del catálogo, llega vacío y la cascada queda a la espera de que se elija a
-   * mano — nunca se prellena basura. Es una sugerencia: lo elegido a mano siempre gana.
-   */
-  protected onDireccionTitularParsed(data: DireccionParseada): void {
-    this.formTitular.patchValue({ ubicacion: ubicacionDesdeParseada(data) });
-  }
-
-  protected onCoordenadasTitular(coords: Coordenadas): void {
-    this.formTitular.patchValue({ latitud: coords.latitud, longitud: coords.longitud });
-  }
-
-  /** El vendedor pidió explícitamente usar la sugerencia de Google como dirección final. */
-  protected onUsarDireccionSugeridaTitular(direccion: string): void {
-    this.formTitular.patchValue({ direccion });
-  }
-
-  protected onDireccionAvalistaParsed(data: DireccionParseada): void {
-    this.formAvalista.patchValue({ ubicacion: ubicacionDesdeParseada(data) });
-  }
-
-  protected onCoordenadasAvalista(coords: Coordenadas): void {
-    this.formAvalista.patchValue({ latitud: coords.latitud, longitud: coords.longitud });
-  }
-
-  /** El vendedor pidió explícitamente usar la sugerencia de Google como dirección final. */
-  protected onUsarDireccionSugeridaAvalista(direccion: string): void {
-    this.formAvalista.patchValue({ direccion });
   }
 
   continuarTitular(): void {

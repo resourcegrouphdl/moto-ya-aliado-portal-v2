@@ -152,75 +152,47 @@
 
   <mt-card class="resultado">
     <div card-header class="calculadora-header">
-      <h2>Detalle técnico</h2>
-      <p>Producto {{ r.codigoProducto }} — para uso interno, no mostrar al cliente.</p>
+      <h2>Resumen de la venta</h2>
+      <p>Lo que cobras tú y lo que te paga Moto Ya.</p>
     </div>
 
     @if (r.inicialAjustadaAutomaticamente) {
-      <mt-alert variant="info" title="La inicial se ajustó automáticamente">
-        Con la inicial mínima (S/ {{ r.inicialMinima | number: '1.2-2' }}) el monto a financiar superaba el máximo que permite este
-        producto{{ productoInfo() ? ' (S/ ' + (productoInfo()!.montoMaxFinanciar | number: '1.0-0') + ')' : '' }}. Se subió la inicial a
-        S/ {{ r.inicialAplicada | number: '1.2-2' }} para que el crédito quede dentro del tope permitido — el cliente debe traer ese monto,
-        no el 20% simple del precio de la moto.
+      <mt-alert variant="info" title="La inicial se ajustó">
+        Para esta moto el cliente debe dar S/ {{ r.inicialAplicada | number: '1.2-2' }} de inicial.
       </mt-alert>
     }
 
     <dl class="resumen-grid">
-      <div class="resumen-item">
-        <dt>
-          Inicial aplicada
-          @if (r.inicialAjustadaAutomaticamente) {
-            <mt-badge variant="info">Ajustada</mt-badge>
-          }
-        </dt>
-        <dd>S/ {{ r.inicialAplicada | number: '1.2-2' }}</dd>
-      </div>
-      <div class="resumen-item"><dt>Capital base</dt><dd>S/ {{ r.capitalBase | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>SOAT aplicado</dt><dd>S/ {{ r.montoSoatAplicado | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>Comisión ({{ r.comisionFinanciada ? 'financiada' : 'al desembolso' }})</dt><dd>S/ {{ r.comisionMonto | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>Gastos administrativos</dt><dd>S/ {{ r.gastosAdministrativos | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item resumen-item--destacado"><dt>Monto a financiar</dt><dd>S/ {{ r.montoFinanciar | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>Efectivo neto (a la tienda)</dt><dd>S/ {{ r.efectivoNeto | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>TEA</dt><dd>{{ r.tea * 100 | number: '1.2-2' }}%</dd></div>
-      <div class="resumen-item"><dt>TCEA</dt><dd>{{ r.tcea * 100 | number: '1.2-2' }}%</dd></div>
-      <div class="resumen-item resumen-item--destacado"><dt>Cuota semanal</dt><dd>S/ {{ r.cuotaBase | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>Total intereses</dt><dd>S/ {{ r.totalIntereses | number: '1.2-2' }}</dd></div>
-      <div class="resumen-item"><dt>Total a pagar</dt><dd>S/ {{ r.totalAPagar | number: '1.2-2' }}</dd></div>
+      <div class="resumen-item resumen-item--destacado"><dt>Inicial que cobras al cliente</dt><dd>S/ {{ r.inicialAplicada | number: '1.2-2' }}</dd></div>
+      <div class="resumen-item resumen-item--destacado"><dt>Moto Ya te paga</dt><dd>S/ {{ r.capitalBase | number: '1.2-2' }}</dd></div>
+      <div class="resumen-item"><dt>Cuota semanal</dt><dd>S/ {{ r.cuotaBase | number: '1.2-2' }}</dd></div>
+      <div class="resumen-item"><dt>SOAT</dt><dd>{{ r.montoSoatAplicado > 0 ? 'Incluido' : 'No incluido' }}</dd></div>
     </dl>
 
-    @if (!r.tceaConvergioCorrectamente) {
-      <mt-alert variant="warning" title="TCEA aproximada">
-        El cálculo exacto de la TCEA no convergió — el valor mostrado es una aproximación.
-      </mt-alert>
-    }
+    <p class="text-muted resumen-tcea">TCEA del cliente: {{ r.tcea * 100 | number: '1.2-2' }}%</p>
 
-    <div class="cronograma-scroll">
-      <table class="cronograma-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>Vencimiento</th>
-            <th>Saldo inicial</th>
-            <th>Interés</th>
-            <th>Amortización</th>
-            <th>Cuota</th>
-            <th>Saldo final</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (cuota of r.cuotas; track cuota.numero) {
+    <details class="cronograma">
+      <summary>Ver las {{ r.cuotas.length }} cuotas</summary>
+      <div class="cronograma-scroll">
+        <table class="cronograma-table">
+          <thead>
             <tr>
-              <td>{{ cuota.numero }}</td>
-              <td>{{ cuota.fechaVencimiento }}</td>
-              <td>{{ cuota.saldoInicial | number: '1.2-2' }}</td>
-              <td>{{ cuota.interes | number: '1.2-2' }}</td>
-              <td>{{ cuota.amortizacionCapital | number: '1.2-2' }}</td>
-              <td>{{ cuota.cuotaTotal | number: '1.2-2' }}</td>
-              <td>{{ cuota.saldoFinal | number: '1.2-2' }}</td>
+              <th>#</th>
+              <th>Vencimiento</th>
+              <th>Cuota (S/)</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (cuota of r.cuotas; track cuota.numero) {
+              <tr>
+                <td>{{ cuota.numero }}</td>
+                <td>{{ cuota.fechaVencimiento }}</td>
+                <td>{{ cuota.cuotaTotal | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
   </mt-card>
 }
