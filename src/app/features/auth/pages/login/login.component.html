@@ -46,8 +46,15 @@
           [errorMessage]="passwordError()"
         />
 
+        <button type="button" class="mt-login__olvide" [disabled]="enviandoCorreo()" (click)="recuperarContrasena()">
+          {{ enviandoCorreo() ? 'Enviando correo…' : '¿Primera vez u olvidaste tu contraseña?' }}
+        </button>
+
         @if (errorMessage()) {
           <mt-alert variant="error">{{ errorMessage() }}</mt-alert>
+        }
+        @if (aviso()) {
+          <mt-alert variant="success">{{ aviso() }}</mt-alert>
         }
 
         <mt-button type="submit" size="lg" [loading]="loading()" class="mt-login__submit">Ingresar</mt-button>
