@@ -4,10 +4,11 @@ import {
   User,
   authState,
   idToken,
-  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut
 } from '@angular/fire/auth';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 import { Injectable, computed, inject } from '@angular/core';
 import { Observable, from, of, switchMap } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -22,6 +23,7 @@ import { RolAliado, esRolAliado } from './rol.model';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly auth = inject(Auth);
+  private readonly http = inject(HttpClient);
 
   /** undefined = todavía no se resolvió el estado persistido; null = sin sesión. */
   readonly user = toSignal(authState(this.auth), { initialValue: undefined });
@@ -62,10 +64,9 @@ export class AuthService {
     return from(signInWithEmailAndPassword(this.auth, email, password)).pipe(map((cred) => cred.user));
   }
 
-  /** Firebase manda el correo para elegir (o recuperar) la contraseña. */
+  /** El gateway manda el correo de Moto Ya para elegir (o recuperar) la contraseña; responde igual exista o no la cuenta. */
   sendPasswordReset(email: string): Observable<void> {
-    this.auth.languageCode = 'es';
-    return from(sendPasswordResetEmail(this.auth, email));
+    return this.http.post<void>(`${environment.gatewayBaseUrl}/public/acceso/contrasena`, { email });
   }
 
   logout(): Observable<void> {
