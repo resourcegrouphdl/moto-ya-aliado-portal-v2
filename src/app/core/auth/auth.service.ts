@@ -4,6 +4,7 @@ import {
   User,
   authState,
   idToken,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut
 } from '@angular/fire/auth';
@@ -59,6 +60,12 @@ export class AuthService {
 
   login(email: string, password: string): Observable<User> {
     return from(signInWithEmailAndPassword(this.auth, email, password)).pipe(map((cred) => cred.user));
+  }
+
+  /** Firebase manda el correo para elegir (o recuperar) la contraseña. */
+  sendPasswordReset(email: string): Observable<void> {
+    this.auth.languageCode = 'es';
+    return from(sendPasswordResetEmail(this.auth, email));
   }
 
   logout(): Observable<void> {

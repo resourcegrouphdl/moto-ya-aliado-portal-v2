@@ -36,6 +36,8 @@ export class LoginComponent {
 
   protected loading = signal(false);
   protected errorMessage = signal<string | null>(null);
+  protected readonly aviso = signal<string | null>(null);
+  protected readonly enviandoCorreo = signal(false);
 
   protected readonly emailError = computed(() =>
     this.form.controls.email.invalid && this.form.controls.email.touched ? 'Ingresa un correo válido.' : undefined
@@ -43,6 +45,29 @@ export class LoginComponent {
   protected readonly passwordError = computed(() =>
     this.form.controls.password.invalid && this.form.controls.password.touched ? 'Mínimo 6 caracteres.' : undefined
   );
+
+  recuperarContrasena(): void {
+    const correo = this.form.controls.email;
+    this.aviso.set(null);
+    if (correo.invalid) {
+      correo.markAsTouched();
+      this.errorMessage.set('Escribe tu correo arriba y vuelve a tocar el enlace.');
+      return;
+    }
+
+    this.enviandoCorreo.set(true);
+    this.errorMessage.set(null);
+    this.authService.sendPasswordReset(correo.value.trim()).subscribe({
+      next: () => {
+        this.enviandoCorreo.set(false);
+        this.aviso.set(`Si ${correo.value.trim()} tiene cuenta, le llegará un correo para elegir su contraseña. Revisa también spam.`);
+      },
+      error: () => {
+        this.enviandoCorreo.set(false);
+        this.errorMessage.set('No se pudo enviar el correo. Intenta nuevamente.');
+      }
+    });
+  }
 
   submit(): void {
     if (this.form.invalid) {
