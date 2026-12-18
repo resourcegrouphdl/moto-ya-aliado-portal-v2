@@ -1,5 +1,5 @@
 import { MtDatePipe } from '../../../../shared/pipes/mt-date.pipe';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { OriginacionApiService } from '../../../../core/originacion/originacion-api.service';
 import { estadoMostradoDe, EstadoSolicitud, SolicitudResumen } from '../../../../core/originacion/originacion.models';
@@ -67,6 +67,23 @@ export class ClientesComponent {
   /** BORRADOR/INCOMPLETA todavía no tienen todo lo mínimo del wizard (aval/moto/referencias) — retoman el wizard, no la pantalla de solo revisión. */
   protected esRetomable(c: SolicitudResumen): boolean {
     return c.estado === 'BORRADOR' || c.estado === 'INCOMPLETA';
+  }
+
+  /** Solicitudes que el vendedor dejó a medias, para el aviso de arriba. */
+  protected readonly porCompletar = computed(() => this.clientes().filter((c) => this.esRetomable(c)));
+
+  /** Qué falta y qué hacer — el aval es lo que más se queda sin registrar (aval rechazado/mutuo: «Cambiar aval» en el detalle). */
+  protected pendienteDe(c: SolicitudResumen): { motivo: string; accion: string } {
+    if (c.tieneAval === false) {
+      return {
+        motivo: 'Falta registrar el aval.',
+        accion: 'Entra a la solicitud y agrega el aval. Si el aval no calificó o ya se avalan entre sí, usa «Cambiar aval» con otra persona.'
+      };
+    }
+    if (!c.vehiculoMarca) {
+      return { motivo: 'Falta registrar la moto.', accion: 'Entra a la solicitud y completa el paso «La moto».' };
+    }
+    return { motivo: 'Faltan referencias o documentos.', accion: 'Entra a la solicitud y completa los pasos pendientes.' };
   }
 
   protected linkDe(c: SolicitudResumen): string[] {

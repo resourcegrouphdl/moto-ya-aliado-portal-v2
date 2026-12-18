@@ -19,6 +19,7 @@ import {
   PedidoUnidadDeSolicitudResponse,
   EstadoVerificacionEmail,
   ExpedienteSolicitudResponse,
+  AntecedentesDeCliente,
   HistorialSolicitudCliente,
   ReferenciaResponse,
   RolPersonaSolicitud,
@@ -154,6 +155,11 @@ export class OriginacionApiService {
   /** Antifraude/continuidad — historial de un documento, incluye solicitudes migradas. */
   verificarHistorial(tipoDocumento: TipoDocumentoIdentidad, numeroDocumento: string): Observable<HistorialSolicitudCliente[]> {
     return this.http.get<HistorialSolicitudCliente[]>(`${this.base}/clientes/documento/${tipoDocumento}/${numeroDocumento}/historial`);
+  }
+
+  /** Aviso de duplicidad: ¿la persona ya está en la base, como titular y/o como aval? Solo informa. */
+  verificarAntecedentes(tipoDocumento: TipoDocumentoIdentidad, numeroDocumento: string): Observable<AntecedentesDeCliente> {
+    return this.http.get<AntecedentesDeCliente>(`${this.base}/clientes/documento/${tipoDocumento}/${numeroDocumento}/antecedentes`);
   }
 
   /** Antifraude — ¿el avalista propuesto ya fue titular con este titular propuesto de avalista? */

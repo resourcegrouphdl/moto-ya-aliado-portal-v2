@@ -38,9 +38,32 @@ import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { hoyLima, mensajeDeError, soles } from './soat.util';
 
 const DOCUMENTOS: { hito: DocumentoDelCliente; etiqueta: string; ayuda: string }[] = [
-  { hito: 'DOCUMENTO_IDENTIDAD', etiqueta: 'Documento de identidad', ayuda: 'Foto del DNI o carné de extranjería, de frente.' },
+  { hito: 'DOCUMENTO_IDENTIDAD', etiqueta: 'Documento de identidad', ayuda: 'Foto del DNI o carné de extranjería: el frente y el reverso.' },
   { hito: 'TIVE', etiqueta: 'TIVE de la moto', ayuda: 'Foto de la tarjeta de identificación vehicular.' }
 ];
+
+/**
+ * Junta el frente y el reverso en una sola imagen (uno encima del otro, al ancho de la más angosta) para que el requisito lleve las dos caras en un archivo.
+ * Cada cara se elige por separado; esta es solo la composición que se guarda.
+ */
+async function unirCaras(frente: File, reverso: File): Promise<File> {
+  const [a, b] = await Promise.all([createImageBitmap(frente), createImageBitmap(reverso)]);
+  const ancho = Math.min(a.width, b.width);
+  const altoA = Math.round((a.height * ancho) / a.width);
+  const altoB = Math.round((b.height * ancho) / b.width);
+  const lienzo = document.createElement('canvas');
+  lienzo.width = ancho;
+  lienzo.height = altoA + altoB;
+  const ctx = lienzo.getContext('2d');
+  if (!ctx) throw new Error('Sin lienzo');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.drawImage(a, 0, 0, ancho, altoA);
+  ctx.drawImage(b, 0, altoA, ancho, altoB);
+  const blob = await new Promise<Blob | null>((resolve) => lienzo.toBlob(resolve, 'image/jpeg', 0.9));
+  if (!blob) throw new Error('Sin imagen');
+  return new File([blob], 'documento-identidad.jpg', { type: 'image/jpeg' });
+}
 
 const ESTADOS_CON_COBRO_DEL_CREDITO = ['FORMALIZANDO', 'ESPERANDO_PRENDA', 'ENVIADA_AL_BROKER', 'ACTIVADA', 'CERRADA'];
 
@@ -68,6 +91,8 @@ export class SoatDetalleComponent {
   protected readonly instruccion = signal<InstruccionDePago | null>(null);
   protected readonly cobro = signal<DetalleDelPago | null>(null);
   protected readonly cargando = signal(true);
+  protected readonly dniFrente = signal<File | null>(null);
+  protected readonly dniReverso = signal<File | null>(null);
   protected readonly ocupado = signal<string | null>(null);
   protected readonly poliza = signal<PolizaDelSoat | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -262,12 +287,41 @@ export class SoatDetalleComponent {
     });
   }
 
+  /** Una cara del documento de identidad. Con el frente y el reverso a mano se juntan en una sola imagen y se suben a Document Management. */
+  protected caraDelDocumento(esFrente: boolean, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const archivo = input.files?.[0] ?? null;
+    input.value = '';
+    if (!archivo) return;
+    (esFrente ? this.dniFrente : this.dniReverso).set(archivo);
+    const frente = this.dniFrente();
+    const reverso = this.dniReverso();
+    if (!frente || !reverso) return;
+    this.ocupado.set('DOCUMENTO_IDENTIDAD');
+    unirCaras(frente, reverso).then(
+      (unido) => {
+        this.ocupado.set(null);
+        this.dniFrente.set(null);
+        this.dniReverso.set(null);
+        this.subirArchivo('DOCUMENTO_IDENTIDAD', unido);
+      },
+      () => {
+        this.ocupado.set(null);
+        this.error.set('No se pudieron leer las fotos. Vuelve a elegirlas.');
+      }
+    );
+  }
+
   protected subirDocumento(hito: DocumentoDelCliente, event: Event): void {
     const input = event.target as HTMLInputElement;
     const archivo = input.files?.[0] ?? null;
     input.value = '';
+    if (archivo) this.subirArchivo(hito, archivo);
+  }
+
+  private subirArchivo(hito: DocumentoDelCliente, archivo: File): void {
     const s = this.seguimiento();
-    if (!archivo || !s) return;
+    if (!s) return;
     this.ocupado.set(hito);
     this.error.set(null);
     this.documentos

@@ -11,6 +11,23 @@
     description="Las solicitudes que registres desde 'Nueva solicitud' van a aparecer aquí."
   />
 } @else {
+  @if (porCompletar().length > 0) {
+    <mt-alert variant="warning" [title]="porCompletar().length === 1 ? 'Tienes 1 solicitud por completar' : 'Tienes ' + porCompletar().length + ' solicitudes por completar'" class="por-completar">
+      <ul class="por-completar__lista">
+        @for (c of porCompletar(); track c.id) {
+          <li class="por-completar__item">
+            <div>
+              <strong>{{ c.titularNombres }} {{ c.titularApellidoPaterno }}</strong>
+              <span class="clientes-list__meta"> · {{ c.codigoSolicitud }}</span>
+              <p class="por-completar__motivo">{{ pendienteDe(c).motivo }} {{ pendienteDe(c).accion }}</p>
+            </div>
+            <a class="por-completar__cta" [routerLink]="linkDe(c)">Completar <mt-icon name="arrow_forward" [size]="16" /></a>
+          </li>
+        }
+      </ul>
+    </mt-alert>
+  }
+
   <mt-card [padded]="false">
     <ul class="clientes-list">
       @for (c of clientes(); track c.id) {

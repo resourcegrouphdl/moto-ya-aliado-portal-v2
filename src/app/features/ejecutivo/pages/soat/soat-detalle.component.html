@@ -167,12 +167,25 @@
           <div class="det-documento">
             <div>
               <strong>{{ d.etiqueta }}</strong>
-              <span class="det-nota">{{ cumplidos().has(d.hito) ? 'Listo' : d.ayuda }}</span>
+              <span class="det-nota">{{ cumplidos().has(d.hito) ? 'Listo' : d.hito === 'DOCUMENTO_IDENTIDAD' && (dniFrente() || dniReverso()) ? 'Falta ' + (dniFrente() ? 'el reverso' : 'el frente') + '.' : d.ayuda }}</span>
             </div>
-            <label class="det-archivo" [class.det-archivo--ocupado]="ocupado() === d.hito">
-              <input type="file" accept="image/*,application/pdf" [disabled]="ocupado() !== null" (change)="subirDocumento(d.hito, $event)" [attr.data-testid]="'archivo-' + d.hito" />
-              <mt-icon name="upload_file" [size]="18" /> {{ ocupado() === d.hito ? 'Subiendo…' : cumplidos().has(d.hito) ? 'Cambiar' : 'Subir foto' }}
-            </label>
+            @if (d.hito === 'DOCUMENTO_IDENTIDAD') {
+              <div class="det-caras">
+                <label class="det-archivo" [class.det-archivo--ocupado]="ocupado() === d.hito">
+                  <input type="file" accept="image/*" [disabled]="ocupado() !== null" (change)="caraDelDocumento(true, $event)" data-testid="archivo-dni-frente" />
+                  <mt-icon name="upload_file" [size]="18" /> {{ dniFrente() ? 'Frente ✓' : 'Frente' }}
+                </label>
+                <label class="det-archivo" [class.det-archivo--ocupado]="ocupado() === d.hito">
+                  <input type="file" accept="image/*" [disabled]="ocupado() !== null" (change)="caraDelDocumento(false, $event)" data-testid="archivo-dni-reverso" />
+                  <mt-icon name="upload_file" [size]="18" /> {{ dniReverso() ? 'Reverso ✓' : 'Reverso' }}
+                </label>
+              </div>
+            } @else {
+              <label class="det-archivo" [class.det-archivo--ocupado]="ocupado() === d.hito">
+                <input type="file" accept="image/*,application/pdf" [disabled]="ocupado() !== null" (change)="subirDocumento(d.hito, $event)" [attr.data-testid]="'archivo-' + d.hito" />
+                <mt-icon name="upload_file" [size]="18" /> {{ ocupado() === d.hito ? 'Subiendo…' : cumplidos().has(d.hito) ? 'Cambiar' : 'Subir foto' }}
+              </label>
+            }
           </div>
         </mt-card>
       }

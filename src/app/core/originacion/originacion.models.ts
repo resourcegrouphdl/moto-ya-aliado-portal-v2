@@ -202,6 +202,8 @@ export interface SolicitudResumen {
   expedienteNumeroExpediente: string | null;
   expedienteEstado: EstadoExpediente | null;
   expedienteDecisionMotivo: string | null;
+  /** Solo en «mis clientes»; null si el servidor no lo informó. */
+  tieneAval?: boolean | null;
 }
 
 export const ESTADO_EXPEDIENTE_LABEL: Record<EstadoExpediente, string> = {
@@ -316,6 +318,19 @@ export interface HistorialSolicitudCliente {
   motivoDecision: string | null;
   motivoRechazo: string | null;
   creadoEn: string | null;
+}
+
+/** Aviso de duplicidad (2026-12-18): en qué papeles ya figura una persona. Solo informa, nunca bloquea. */
+export interface SolicitudDeAntecedente {
+  codigoSolicitud: string;
+  estado: EstadoSolicitud;
+  creadoEn: string | null;
+}
+export interface AntecedentesDeCliente {
+  existe: boolean;
+  clienteId: string | null;
+  comoTitular: SolicitudDeAntecedente[];
+  comoAval: SolicitudDeAntecedente[];
 }
 
 // Documentos KYC de titular/aval (BC-01) — portados del formulario legacy
