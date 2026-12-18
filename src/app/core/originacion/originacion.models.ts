@@ -202,6 +202,8 @@ export interface SolicitudResumen {
   expedienteNumeroExpediente: string | null;
   expedienteEstado: EstadoExpediente | null;
   expedienteDecisionMotivo: string | null;
+  /** Solo en «mis clientes»; null si el servidor no lo informó. */
+  tieneAval?: boolean | null;
 }
 
 export const ESTADO_EXPEDIENTE_LABEL: Record<EstadoExpediente, string> = {

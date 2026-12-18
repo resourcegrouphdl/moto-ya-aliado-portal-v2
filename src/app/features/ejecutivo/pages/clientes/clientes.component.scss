@@ -95,3 +95,39 @@
   color: var(--color-primary);
   white-space: nowrap;
 }
+
+.por-completar {
+  display: block;
+  margin-bottom: var(--space-4, 16px);
+}
+
+.por-completar__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3, 12px);
+}
+
+.por-completar__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.por-completar__motivo {
+  margin: 2px 0 0;
+}
+
+.por-completar__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 var(--space-3, 12px);
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+}
