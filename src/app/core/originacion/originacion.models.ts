@@ -318,6 +318,19 @@ export interface HistorialSolicitudCliente {
   creadoEn: string | null;
 }
 
+/** Aviso de duplicidad (2026-12-18): en qué papeles ya figura una persona. Solo informa, nunca bloquea. */
+export interface SolicitudDeAntecedente {
+  codigoSolicitud: string;
+  estado: EstadoSolicitud;
+  creadoEn: string | null;
+}
+export interface AntecedentesDeCliente {
+  existe: boolean;
+  clienteId: string | null;
+  comoTitular: SolicitudDeAntecedente[];
+  comoAval: SolicitudDeAntecedente[];
+}
+
 // Documentos KYC de titular/aval (BC-01) — portados del formulario legacy
 // (dniFrente/dniReverso/licencia/selfie/certificadoLaboral/reciboServicio/
 // fachada + 2 slots "otros"), limpiado de duplicados y bugs de nombre.

@@ -50,6 +50,7 @@ import {
   ESTADO_CIVIL_LABEL,
   EstadoCivil,
   ExpedienteSolicitudResponse,
+  AntecedentesDeCliente,
   HistorialSolicitudCliente,
   NACIONALIDAD_LABEL,
   Nacionalidad,
@@ -286,6 +287,10 @@ export class SolicitudComponent {
   // avanzar de 'avalista' (con ambos clientes ya resueltos).
   protected readonly historialTitular = signal<HistorialSolicitudCliente[]>([]);
   protected readonly relacionCircularDetectada = signal(false);
+  // 2026-12-18: aviso de duplicidad del aval (ya está en la base como titular y/o aval) -- informa, NO bloquea.
+  protected readonly antecedentesAvalista = signal<AntecedentesDeCliente | null>(null);
+  // Aval mutuo (A avala a B y B avala a A): el servidor lo rechaza; se detecta antes para no dejar al vendedor llenando el formulario.
+  protected readonly avalMutuoAvalista = signal(false);
 
   // Pre-calificación temprana (2026-08-14) — a diferencia del historial/relación circular de arriba, ESTA sí
   // puede bloquear el avance (zona ROJO, ver zonaBloqueaAvance()): es "nuestro primer filtro" según el negocio,
@@ -869,6 +874,8 @@ export class SolicitudComponent {
           this.buscandoDniAvalista.set(true);
           this.errorDniAvalista.set(undefined);
           this.preCalificacionAvalista.set(null);
+          this.antecedentesAvalista.set(null);
+          this.avalMutuoAvalista.set(false);
           this.errorPreCalificacionAvalista.set(undefined);
           this.evaluandoPreCalificacionAvalista.set(true);
           this.autoDetectarTipoDocumento(this.formAvalista.controls.tipoDocumento, numero);
@@ -890,7 +897,21 @@ export class SolicitudComponent {
           });
         }
         this.evaluarPreCalificacionAvalista(numero);
+        this.cargarAntecedentesAvalista(numero);
       });
+  }
+
+  /** Aviso de duplicidad + aval mutuo. Un fallo de la consulta nunca bloquea (el servidor valida igual al guardar). */
+  private cargarAntecedentesAvalista(numero: string): void {
+    const tipo = this.formAvalista.controls.tipoDocumento.value;
+    this.api.verificarAntecedentes(tipo, numero.trim()).pipe(catchError(() => of(null))).subscribe((antecedentes) => {
+      if (this.formAvalista.controls.numeroDocumento.value.trim() !== numero.trim()) return; // ya cambió el documento
+      this.antecedentesAvalista.set(antecedentes && antecedentes.existe ? antecedentes : null);
+      const titular = this.titular();
+      if (antecedentes?.clienteId && titular) {
+        this.api.verificarRelacionCircular(titular.id, antecedentes.clienteId).pipe(catchError(() => of(false))).subscribe((mutuo) => this.avalMutuoAvalista.set(mutuo));
+      }
+    });
   }
 
   /** Contraparte de evaluarPreCalificacionTitular() para el aval. */
@@ -1150,7 +1171,7 @@ export class SolicitudComponent {
       return;
     }
     // Defensivo — el botón ya queda [disabled] en el template (zonaBloqueaAvanceAvalista()).
-    if (this.zonaBloqueaAvanceAvalista()) {
+    if (this.zonaBloqueaAvanceAvalista() || this.avalMutuoAvalista()) {
       return;
     }
     const solicitud = this.solicitud();
@@ -1355,6 +1376,8 @@ export class SolicitudComponent {
     this.error.set(null);
     this.historialTitular.set([]);
     this.relacionCircularDetectada.set(false);
+    this.antecedentesAvalista.set(null);
+    this.avalMutuoAvalista.set(false);
     this.correoVerificado.set(false);
     this.errorDniTitular.set(undefined);
     this.errorDniAvalista.set(undefined);
@@ -1426,5 +1449,7 @@ export class SolicitudComponent {
     this.guardando.set(false);
     const detalle = typeof err.error === 'object' && err.error && 'detail' in err.error ? String(err.error.detail) : null;
     this.error.set(detalle ?? 'No se pudo guardar. Verifica los datos e intenta nuevamente.');
+    // El aviso vive arriba de la página: en un paso largo (móvil) el vendedor tocaba «Continuar» y no veía nada.
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

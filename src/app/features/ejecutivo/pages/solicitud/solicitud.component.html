@@ -235,6 +235,28 @@
             {{ preCalificacionAvalista()?.mensaje }}
           </mt-alert>
         }
+        @if (avalMutuoAvalista()) {
+          <mt-alert class="span-12" variant="error" title="No pueden avalarse entre sí">
+            Esta persona ya es titular de una solicitud en la que el titular actual figura como su aval. Elige otro aval.
+          </mt-alert>
+        }
+        @if (antecedentesAvalista(); as ant) {
+          <mt-alert class="span-12" variant="warning" title="Esta persona ya está en nuestra base">
+            <p class="antecedentes__intro">No bloquea: si fue buen pagador puede avalar. Revisa que no sea un duplicado.</p>
+            <ul class="historial-list">
+              @for (s of ant.comoTitular; track s.codigoSolicitud) {
+                <li class="historial-list__item">
+                  <div class="historial-list__row"><strong>{{ s.codigoSolicitud }}</strong><span>Titular antiguo · {{ s.estado }}</span></div>
+                </li>
+              }
+              @for (s of ant.comoAval; track s.codigoSolicitud) {
+                <li class="historial-list__item">
+                  <div class="historial-list__row"><strong>{{ s.codigoSolicitud }}</strong><span>Aval · {{ s.estado }}</span></div>
+                </li>
+              }
+            </ul>
+          </mt-alert>
+        }
         @if (errorPreCalificacionAvalista()) {
           <mt-alert class="span-12" variant="warning" title="No se pudo verificar con Equifax">
             {{ errorPreCalificacionAvalista() }}
@@ -297,7 +319,7 @@
           @if (pasoIndex() > 0) {
             <mt-button variant="ghost" (click)="atras()">Atrás</mt-button>
           }
-          <mt-button class="mt-button--fill-movil" (click)="continuarAvalista()" [loading]="guardando()" [disabled]="zonaBloqueaAvanceAvalista()">Continuar</mt-button>
+          <mt-button class="mt-button--fill-movil" (click)="continuarAvalista()" [loading]="guardando()" [disabled]="zonaBloqueaAvanceAvalista() || avalMutuoAvalista()">Continuar</mt-button>
         </div>
       </div>
     </mt-card>
