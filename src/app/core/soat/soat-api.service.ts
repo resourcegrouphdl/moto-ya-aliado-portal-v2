@@ -19,8 +19,10 @@ import {
   RegistrarVoucherRequest,
   ResumenSolicitud,
   Seguimiento,
+  Precalificacion,
   Simulacion,
-  TipoDeCobro
+  TipoDeCobro,
+  TipoDocumentoIdentidad
 } from './soat.models';
 
 /**
@@ -60,6 +62,11 @@ export class SoatApiService {
     let params = new HttpParams();
     if (estado) params = params.set('estado', estado);
     return this.http.get<ResumenSolicitud[]>(`${this.base}/solicitudes`, { params });
+  }
+
+  /** Antes de abrir un crédito: documento y autorización → califica o no, con las cuotas referenciales. */
+  precalificar(tipoDocumento: TipoDocumentoIdentidad, numeroDocumento: string, consentimiento: string): Observable<Precalificacion> {
+    return this.http.post<Precalificacion>(`${this.base}/precalificaciones`, { tipoDocumento, numeroDocumento, consentimiento });
   }
 
   registrar(solicitud: RegistrarSolicitudRequest): Observable<Seguimiento> {

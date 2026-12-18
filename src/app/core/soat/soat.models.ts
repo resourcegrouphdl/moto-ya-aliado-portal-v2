@@ -296,6 +296,12 @@ export interface CuotaSimulada {
 }
 
 /** Las cuotas del crédito para decirle al cliente cuánto paga hoy y cuánto cada semana. */
+/** Primer filtro del crédito: con el documento y la autorización del cliente. Quien capta nunca ve los motivos. */
+export interface Precalificacion {
+  resultado: 'CALIFICA' | 'EN_REVISION' | 'NO_CALIFICA';
+  simulacion: Simulacion | null;
+}
+
 export interface Simulacion {
   conPrecioReferencial: boolean;
   cotizacion: {
