@@ -237,7 +237,7 @@
           <mt-alert variant="error" title="No se pudo generar">{{ errorGenerar() }}</mt-alert>
         }
         <p class="contrato-firma__hint">
-          Genera el contrato justo cuando el cliente esté presente para firmarlo — queda fechado con el día de hoy.
+          El cliente no necesita estar en la tienda: firma desde su celular. El contrato queda fechado con el día de hoy.
         </p>
         <mt-button [loading]="generando()" (click)="generarDocumento()">
           {{ c.documentoUrl ? 'Volver a generar' : 'Generar contrato' }}
