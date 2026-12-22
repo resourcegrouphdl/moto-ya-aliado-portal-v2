@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { NAV_SECTIONS_POR_ROL } from '../../nav/nav-data';
@@ -22,9 +22,15 @@ import { MobileNavService } from '../mobile-nav.service';
 export class SidebarComponent {
   private readonly authService = inject(AuthService);
   protected readonly mobileNav = inject(MobileNavService);
+  private readonly router = inject(Router);
 
   protected readonly sections = computed<NavSection[]>(() => {
     const rol = this.authService.rol();
     return rol ? NAV_SECTIONS_POR_ROL[rol] : [];
   });
+
+  cerrarSesion(): void {
+    this.mobileNav.close();
+    this.authService.logout().subscribe(() => this.router.navigateByUrl('/auth/login'));
+  }
 }
