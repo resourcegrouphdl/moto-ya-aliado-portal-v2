@@ -13,6 +13,7 @@ import { Injectable, computed, inject } from '@angular/core';
 import { Observable, from, of, switchMap } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { RolAliado, esRolAliado } from './rol.model';
+import { AvisosService } from '../avisos/avisos.service';
 
 /**
  * Envuelve Firebase Auth (ADR-005: sigue siendo el IdP) — el gateway nuevo
@@ -24,6 +25,7 @@ import { RolAliado, esRolAliado } from './rol.model';
 export class AuthService {
   private readonly auth = inject(Auth);
   private readonly http = inject(HttpClient);
+  private readonly avisos = inject(AvisosService);
 
   /** undefined = todavía no se resolvió el estado persistido; null = sin sesión. */
   readonly user = toSignal(authState(this.auth), { initialValue: undefined });
@@ -70,7 +72,7 @@ export class AuthService {
   }
 
   logout(): Observable<void> {
-    return from(signOut(this.auth));
+    return from(this.avisos.desactivar()).pipe(switchMap(() => from(signOut(this.auth))));
   }
 
   /** Token para el header Authorization: Bearer — usado por el interceptor HTTP. */

@@ -1,3 +1,4 @@
+import { AvisosBannerComponent } from '../avisos-banner/avisos-banner.component';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { MobileNavService } from '../mobile-nav.service';
@@ -7,7 +8,7 @@ import { SidebarComponent } from '../sidebar/sidebar.component';
 @Component({
   selector: 'mt-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, NavbarComponent],
+  imports: [AvisosBannerComponent, RouterOutlet, SidebarComponent, NavbarComponent],
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush
