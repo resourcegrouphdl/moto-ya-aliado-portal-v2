@@ -19,8 +19,8 @@
       <mt-card [hoverable]="true" (click)="verDetalle(c)" class="contratos-list__item">
         <div class="contratos-list__row">
           <div>
-            <strong>{{ c.numeroContrato }}</strong>
-            <span class="contratos-list__fecha">{{ c.creadoEn | mtDate }}</span>
+            <strong>{{ c.titularNombre || c.numeroContrato }}</strong>
+            <span class="contratos-list__fecha">{{ c.titularNombre ? c.numeroContrato + ' · ' : '' }}{{ c.creadoEn | mtDate }}</span>
           </div>
           <mt-badge [variant]="estadoBadgeVariant[c.estadoFormalizacion]">{{ estadoLabel[c.estadoFormalizacion] }}</mt-badge>
         </div>

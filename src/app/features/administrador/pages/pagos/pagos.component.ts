@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ContratoApiService } from '../../../../core/contrato/contrato-api.service';
 import { TesoreriaApiService } from '../../../../core/tesoreria/tesoreria-api.service';
 import {
   ESTADO_FACTURA_LEGADO_LABEL,
@@ -36,6 +37,10 @@ const ESTADO_FACTURA_LEGADO_VARIANT: Record<EstadoFacturaLegado, BadgeVariant> =
 })
 export class PagosComponent {
   private readonly api = inject(TesoreriaApiService);
+  private readonly contratosApi = inject(ContratoApiService);
+
+  /** Nombre del titular por contrato; si no llega, la fila muestra el código. */
+  protected readonly titulares = signal(new Map<string, string | null>());
 
   protected readonly facturasLegado = signal<FacturaLegadoResumen[]>([]);
   protected readonly loadingLegado = signal(true);
@@ -46,6 +51,10 @@ export class PagosComponent {
 
   constructor() {
     this.cargarLegado();
+    this.contratosApi.listarDeMiTienda().subscribe({
+      next: (contratos) => this.titulares.set(new Map(contratos.map((c) => [c.id, c.titularNombre]))),
+      error: () => undefined
+    });
   }
 
   // Contratos migrados del sistema legacy (motorCalculo=LEGACY_TASA_FIJA_MIGRADO): se consultan aparte y en vivo

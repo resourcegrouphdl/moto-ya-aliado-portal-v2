@@ -22,9 +22,9 @@
       <ul class="ventas-list">
         @for (c of comisiones(); track c.contratoId) {
           <li class="ventas-list__item">
-            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
+            <strong>{{ c.clienteNombre ?? 'Cliente sin nombre' }}</strong>
             <span class="ventas-list__meta"
-              >{{ c.clienteNombre ?? 'Cliente sin nombre' }}{{ c.vehiculoDescripcion ? ' · ' + c.vehiculoDescripcion : '' }}</span
+              >{{ c.numeroContrato ?? 'Contrato sin número' }}{{ c.vehiculoDescripcion ? ' · ' + c.vehiculoDescripcion : '' }}</span
             >
             @if (c.fechaFirma) {
               <span class="ventas-list__meta">Firmado {{ c.fechaFirma | mtDate }}</span>
@@ -41,8 +41,8 @@
       <ul class="ventas-list">
         @for (c of anteriores(); track c.id) {
           <li class="ventas-list__item">
-            <strong>{{ c.numeroContrato ?? 'Contrato sin número' }}</strong>
-            <span class="ventas-list__meta">{{ c.clienteNombre ?? 'Cliente sin nombre' }}</span>
+            <strong>{{ c.clienteNombre ?? 'Cliente sin nombre' }}</strong>
+            <span class="ventas-list__meta">{{ c.numeroContrato ?? 'Contrato sin número' }}</span>
           </li>
         }
       </ul>
