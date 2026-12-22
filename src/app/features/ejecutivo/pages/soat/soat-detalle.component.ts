@@ -325,7 +325,7 @@ export class SoatDetalleComponent {
     this.ocupado.set(hito);
     this.error.set(null);
     this.documentos
-      .subir({ tipo: TIPO_DM_DEL_DOCUMENTO[hito], archivo, propietarioId: this.id, entidadRelacionadaTipo: 'SOLICITUD_SOAT', entidadRelacionadaId: this.id, etiqueta: s.codigo })
+      .subir({ soatId: this.id }, TIPO_DM_DEL_DOCUMENTO[hito], archivo)
       .subscribe({
         next: ({ documentoId }) => {
           this.ocupado.set(null);
@@ -348,7 +348,7 @@ export class SoatDetalleComponent {
     this.ocupado.set('voucher');
     this.error.set(null);
     this.documentos
-      .subir({ tipo: 'VOUCHER', archivo, propietarioId: this.id, entidadRelacionadaTipo: 'SOLICITUD_SOAT', entidadRelacionadaId: this.id, etiqueta: s.codigo })
+      .subir({ soatId: this.id }, 'VOUCHER', archivo)
       .subscribe({
         next: ({ documentoId }) => {
           this.voucherDocumentoId.set(documentoId);

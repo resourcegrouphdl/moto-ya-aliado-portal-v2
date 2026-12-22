@@ -1,11 +1,11 @@
 import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ContratoApiService } from '../../../../core/contrato/contrato-api.service';
-import { DocumentosApiService, TipoDocumentoDm } from '../../../../core/documentos/documentos-api.service';
-import { Observable } from 'rxjs';
+import { DocumentosApiService } from '../../../../core/documentos/documentos-api.service';
 import {
   ContratoResumen,
   CronogramaVersion,
@@ -40,6 +40,13 @@ const ESTADO_DOCUMENTO_BADGE_VARIANT: Record<string, BadgeVariant> = {
   RECHAZADO: 'error'
 };
 
+/** Por qué no entró el archivo, en palabras de quien lo sube. */
+function mensajeDeSubida(e: HttpErrorResponse, generico: string): string {
+  if (e.status === 409) return 'Ya hay un documento de este tipo en el expediente. Pide a Moto Ya que lo cambie.';
+  if (e.status === 400) return 'No se aceptó el archivo: sube una foto o un PDF de menos de 15 MB.';
+  return generico;
+}
+
 /**
  * Los 3 pasos reales del recorrido de formalización — GENERADO queda fuera a
  * propósito: `Contrato.generar()` (backend) crea el contrato directo en
@@ -52,25 +59,6 @@ const PASOS_FORMALIZACION: { estado: EstadoFormalizacion; label: string; icon: s
   { estado: 'PENDIENTE_FIRMA', label: 'Firma', icon: 'draw' },
   { estado: 'FIRMADO', label: 'Firmado', icon: 'task_alt' }
 ];
-
-/**
- * Los tipos del expediente que ya viven en **Document Management** (fase D, 2026-09-28): la factura que
- * la tienda emite al cliente y el voucher de su pago de la inicial. Los demás tipos siguen por GCS.
- */
-/**
- * Todo el expediente del contrato entra por **Document Management** (DEC-057; fecha de corte 2026-09-28):
- * con los tres tipos nuevos del catálogo de DM (evidencia de firma, placa y acta de entrega) el mapeo es
- * total, así que la tienda ya no sube ningún documento por el camino viejo de GCS.
- */
-const TIPO_DM: Record<TipoDocumentoContrato, TipoDocumentoDm> = {
-  BOUCHER: 'VOUCHER',
-  FACTURA: 'FACTURA',
-  EVIDENCIA_FIRMA: 'EVIDENCIA_FIRMA',
-  TIVE: 'TIVE',
-  SOAT: 'SOAT',
-  PLACA: 'PLACA',
-  ACTA_ENTREGA: 'ACTA_ENTREGA'
-};
 
 const TIPO_DOCUMENTO_OPTIONS: SelectOption<TipoDocumentoContrato>[] = [
   { label: 'Factura de la moto', value: 'FACTURA' },
@@ -248,21 +236,6 @@ export class ContratoDetalleComponent {
   }
 
   /**
-   * El archivo pasa por Document Management (DEC-057) y el expediente guarda el **id** del Documento.
-   * El dueño es el contrato: el cliente no siempre tiene persona registrada y el expediente es lo que
-   * agrupa estos documentos.
-   */
-  private subirADocumentManagement(tipo: TipoDocumentoDm, archivo: File): Observable<{ documentoId: string }> {
-    return this.documentosApi.subir({
-      tipo,
-      archivo,
-      propietarioId: this.contratoId,
-      entidadRelacionadaTipo: 'CONTRATO',
-      entidadRelacionadaId: this.contratoId
-    });
-  }
-
-  /**
    * Sube la factura a **Document Management** (DEC-057) y pide OCR best-effort (Document AI) — nunca
    * bloquea si falla, solo avisa. La factura la emite la tienda **al cliente**: es su documento y el
    * expediente de la moto, no una cuenta por pagar de Motoya.
@@ -274,7 +247,7 @@ export class ContratoDetalleComponent {
     this.lecturaFactura.set(null);
     this.avisoCalidadFactura.set(null);
 
-    this.subirADocumentManagement('FACTURA', archivo).subscribe({
+    this.documentosApi.subir({ contratoId: this.contratoId }, 'FACTURA', archivo).subscribe({
       next: ({ documentoId }) => {
         this.subiendo.set(false);
         this.facturaSubida.set({ documentoId });
@@ -304,9 +277,9 @@ export class ContratoDetalleComponent {
           }
         });
       },
-      error: () => {
+      error: (e: HttpErrorResponse) => {
         this.subiendo.set(false);
-        this.error.set('No se pudo subir la factura.');
+        this.error.set(mensajeDeSubida(e, 'No se pudo subir la factura.'));
       }
     });
   }
@@ -337,11 +310,11 @@ export class ContratoDetalleComponent {
 
     // Todo el expediente entra por Document Management: se sube el archivo y se registra el Documento con su
     // id — el contrato ya no guarda una URL de GCS (fecha de corte, 2026-09-28).
-    this.subirADocumentManagement(TIPO_DM[tipoDocumento], archivo).subscribe({
+    this.documentosApi.subir({ contratoId: this.contratoId }, tipoDocumento, archivo).subscribe({
       next: ({ documentoId }) => this.registrar({ tipoDocumento, documentoId, monto }),
-      error: () => {
+      error: (e: HttpErrorResponse) => {
         this.subiendo.set(false);
-        this.error.set('No se pudo subir el archivo.');
+        this.error.set(mensajeDeSubida(e, 'No se pudo subir el archivo.'));
       }
     });
   }
@@ -355,7 +328,7 @@ export class ContratoDetalleComponent {
       this.error.set('Este documento es anterior a Document Management: su enlace ya no está disponible.');
       return;
     }
-    this.documentosApi.urlLectura(doc.documentoId).subscribe({
+    this.documentosApi.urlDeContrato(this.contratoId, doc.id).subscribe({
       next: ({ url }) => window.open(url, '_blank', 'noopener'),
       error: () => this.error.set('No se pudo abrir el archivo.')
     });
