@@ -12,8 +12,8 @@
     <mt-card>
       <div card-header class="contrato-detalle__header">
         <div class="contrato-detalle__heading">
-          <span class="contrato-detalle__eyebrow">Contrato</span>
-          <h1>{{ c.numeroContrato }}</h1>
+          <span class="contrato-detalle__eyebrow">Contrato {{ c.titularNombre ? c.numeroContrato : '' }}</span>
+          <h1>{{ c.titularNombre || c.numeroContrato }}</h1>
         </div>
         <mt-badge [variant]="estadoBadgeVariant[c.estadoFormalizacion]">{{ estadoLabel[c.estadoFormalizacion] }}</mt-badge>
       </div>

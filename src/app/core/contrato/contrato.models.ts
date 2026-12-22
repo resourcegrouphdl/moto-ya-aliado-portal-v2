@@ -24,6 +24,8 @@ export interface ContratoResumen {
   creadoPor: string;
   creadoEn: string;
   vendedorNombre: string | null;
+  /** Solo viene en la lista de contratos de la tienda. */
+  titularNombre: string | null;
   /** Vehículo tal como quedó registrado en la venta (BC-01) — para cotejar contra lo que se tipea al subir la factura. Null si no se pudo resolver. */
   vehiculoReferencia: VehiculoReferencia | null;
 }

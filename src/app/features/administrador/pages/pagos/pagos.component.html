@@ -11,7 +11,10 @@
       @for (f of facturasLegado(); track f.contratoId) {
         <li class="pagos-list__item pagos-list__item--legado">
           <div class="pagos-list__main">
-            <strong>{{ f.numeroContrato }}</strong>
+            <strong>{{ titulares().get(f.contratoId) || f.numeroContrato }}</strong>
+            @if (titulares().get(f.contratoId)) {
+              <span class="text-muted">{{ f.numeroContrato }}</span>
+            }
           </div>
 
           <div class="pagos-list__estado">
