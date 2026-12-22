@@ -46,10 +46,6 @@
           [errorMessage]="passwordError()"
         />
 
-        <button type="button" class="mt-login__olvide" [disabled]="enviandoCorreo()" (click)="recuperarContrasena()">
-          {{ enviandoCorreo() ? 'Enviando correo…' : '¿Primera vez u olvidaste tu contraseña?' }}
-        </button>
-
         @if (errorMessage()) {
           <mt-alert variant="error">{{ errorMessage() }}</mt-alert>
         }
@@ -58,6 +54,22 @@
         }
 
         <mt-button type="submit" size="lg" [loading]="loading()" class="mt-login__submit">Ingresar</mt-button>
+
+        @if (correoPorConfirmar(); as correo) {
+          <div class="mt-login__confirmar" role="group" aria-labelledby="confirmar-correo">
+            <p id="confirmar-correo">
+              ¿Enviamos a <strong>{{ correo }}</strong> un correo para crear una contraseña nueva? Si ya sabes tu contraseña, cancela y toca «Ingresar».
+            </p>
+            <div class="mt-login__confirmar-acciones">
+              <mt-button variant="secondary" (click)="cancelarRecuperacion()">Cancelar</mt-button>
+              <mt-button variant="secondary" (click)="enviarCorreo(correo)">Sí, enviar correo</mt-button>
+            </div>
+          </div>
+        } @else {
+          <button type="button" class="mt-login__olvide" [disabled]="enviandoCorreo()" (click)="recuperarContrasena()">
+            {{ enviandoCorreo() ? 'Enviando correo…' : 'Olvidé mi contraseña o quiero crearla' }}
+          </button>
+        }
       </form>
 
       <p class="mt-login__footnote">¿No puedes entrar? Contacta a tu administrador de tienda.</p>

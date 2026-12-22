@@ -38,6 +38,8 @@ export class LoginComponent {
   protected errorMessage = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly enviandoCorreo = signal(false);
+  /** Correo que espera confirmación: el de contraseña no sale con un solo toque. */
+  protected readonly correoPorConfirmar = signal<string | null>(null);
 
   protected readonly emailError = computed(() =>
     this.form.controls.email.invalid && this.form.controls.email.touched ? 'Ingresa un correo válido.' : undefined
@@ -55,12 +57,21 @@ export class LoginComponent {
       return;
     }
 
-    this.enviandoCorreo.set(true);
     this.errorMessage.set(null);
-    this.authService.sendPasswordReset(correo.value.trim()).subscribe({
+    this.correoPorConfirmar.set(correo.value.trim());
+  }
+
+  cancelarRecuperacion(): void {
+    this.correoPorConfirmar.set(null);
+  }
+
+  enviarCorreo(correo: string): void {
+    this.correoPorConfirmar.set(null);
+    this.enviandoCorreo.set(true);
+    this.authService.sendPasswordReset(correo).subscribe({
       next: () => {
         this.enviandoCorreo.set(false);
-        this.aviso.set(`Si ${correo.value.trim()} tiene cuenta, le llegará un correo para elegir su contraseña. Revisa también spam.`);
+        this.aviso.set(`Si ${correo} tiene cuenta, le llegará un correo para elegir su contraseña. Revisa también spam.`);
       },
       error: () => {
         this.enviandoCorreo.set(false);
@@ -75,6 +86,7 @@ export class LoginComponent {
       return;
     }
 
+    this.correoPorConfirmar.set(null);
     this.loading.set(true);
     this.errorMessage.set(null);
     const { email, password } = this.form.getRawValue();
