@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink, Router } from '@angular/router';
 import { SolicitudDocumentosService } from '../../../../core/documentos/solicitud-documentos.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, of, switchMap, throwError } from 'rxjs';
@@ -15,7 +15,6 @@ import { InputComponent } from '../../../../shared/ui/input/input.component';
 import { PageHeaderComponent } from '../../../../shared/ui/page-header/page-header.component';
 import { SelectComponent, SelectOption } from '../../../../shared/ui/select/select.component';
 import { OriginacionApiService } from '../../../../core/originacion/originacion-api.service';
-import { AuthService } from '../../../../core/auth/auth.service';
 import {
   DOCUMENTOS_AVALISTA,
   DOCUMENTOS_TITULAR,
@@ -102,21 +101,23 @@ export class SolicitudDetailComponent {
   private readonly api = inject(OriginacionApiService);
   private readonly documentosSolicitud = inject(SolicitudDocumentosService);
   private readonly fb = inject(FormBuilder);
-  private readonly authService = inject(AuthService);
+
+  /** Se mira la ruta y no el rol: el administrador también vende, y desde sus propios clientes puede continuar la solicitud. */
+  private readonly vistaAdministrador = inject(Router).url.startsWith('/administrador');
 
   private readonly solicitudId = this.route.snapshot.paramMap.get('id')!;
 
   /** El mismo componente se sirve en 2 rutas (ejecutivo/administrador) — "volver" tiene que ir a la lista del rol correcto, no siempre la del vendedor. */
   protected readonly volverLink = computed(() =>
-    this.authService.rol() === 'ADMINISTRADOR_ALIADO' ? '/administrador/clientes' : '/ejecutivo/clientes'
+    this.vistaAdministrador ? '/administrador/clientes' : '/ejecutivo/clientes'
   );
   protected readonly volverLabel = computed(() =>
-    this.authService.rol() === 'ADMINISTRADOR_ALIADO' ? 'Volver a clientes de la tienda' : 'Volver a mis clientes'
+    this.vistaAdministrador ? 'Volver a clientes de la tienda' : 'Volver a mis clientes'
   );
 
   /** Una solicitud que nunca se envió a evaluación se retoma en el formulario, donde está el botón «Enviar a evaluación». */
   protected readonly puedeContinuar = computed(
-    () => this.expediente()?.solicitud.estado === 'INCOMPLETA' && this.authService.rol() !== 'ADMINISTRADOR_ALIADO'
+    () => this.expediente()?.solicitud.estado === 'INCOMPLETA' && !this.vistaAdministrador
   );
   protected readonly continuarLink = computed(() => `/ejecutivo/solicitud/${this.solicitudId}/continuar`);
 

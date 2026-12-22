@@ -126,7 +126,7 @@ export const routes: Routes = [
       {
         path: 'ejecutivo/comisiones',
         canActivate: [rolGuard],
-        data: { allowedRoles: ['EJECUTIVO_ALIADO'] },
+        data: { allowedRoles: ['EJECUTIVO_ALIADO', 'ADMINISTRADOR_ALIADO'] },
         loadComponent: () =>
           import('./features/ejecutivo/pages/comisiones/comisiones.component').then((m) => m.ComisionesComponent)
       },

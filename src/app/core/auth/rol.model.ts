@@ -15,7 +15,7 @@ export type RolAliado = 'ADMINISTRADOR_ALIADO' | 'EJECUTIVO_ALIADO' | 'VENDEDOR_
  * vendedor libre (persona sin tienda que refiere clientes a Motoya, rebanada 1). Una sola lista, para no repetirla en cada ruta. El
  * canal, el origen y la sede de lo que registran los decide el servidor por el rol, nunca este portal.
  */
-export const ROLES_VENDEDOR: readonly RolAliado[] = ['EJECUTIVO_ALIADO', 'VENDEDOR_LIBRE'];
+export const ROLES_VENDEDOR: readonly RolAliado[] = ['EJECUTIVO_ALIADO', 'VENDEDOR_LIBRE', 'ADMINISTRADOR_ALIADO'];
 
 export function esRolAliado(valor: unknown): valor is RolAliado {
   return valor === 'ADMINISTRADOR_ALIADO' || valor === 'EJECUTIVO_ALIADO' || valor === 'VENDEDOR_LIBRE';
