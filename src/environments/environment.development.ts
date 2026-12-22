@@ -4,6 +4,8 @@ export const environment = {
   gatewayBaseUrl: 'http://localhost:8000',
   // Restringida por referrer a http://localhost:4200/* y :4301/* — ver environment.ts.
   googleMapsApiKey: 'AIzaSyDqns-MOSzBzdAq1J4si7OiaRbHiDTCH94',
+  // Certificado «Web Push» (clave pública) de Firebase Cloud Messaging. Vacía = no se ofrecen los avisos del navegador.
+  webPushKey: 'BPZDuZ-WX_nzddNufqw7-tepP_HpWuu4Js2wQnOpKBJbOngf64TJCs4SB8J0hRph3cq9SVj2h1da2g37pTq9yqU',
   firebase: {
     apiKey: 'AIzaSyDSm_NM4QShVmIhd_5SpJT2WG9tz4h6LLQ',
     authDomain: 'motoya-form.firebaseapp.com',

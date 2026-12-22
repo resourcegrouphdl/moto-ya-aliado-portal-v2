@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { avisoEnlaceGuard } from './core/avisos/aviso-enlace.guard';
 import { authGuard, publicGuard, rolGuard } from './core/auth/auth.guard';
 import { ROLES_VENDEDOR } from './core/auth/rol.model';
 import { ShellComponent } from './core/layout/shell/shell.component';
@@ -22,6 +23,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', component: HomeRedirectComponent },
+      { path: 'avisos', canActivate: [avisoEnlaceGuard], component: HomeRedirectComponent },
       {
         path: 'administrador/clientes',
         canActivate: [rolGuard],

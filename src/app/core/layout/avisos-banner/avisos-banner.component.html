@@ -1,0 +1,24 @@
+@if (visible()) {
+  <aside class="mt-avisos" aria-live="polite">
+    <mt-icon name="notifications" [size]="22" />
+    <p>
+      @switch (avisos.estado()) {
+        @case ('bloqueado') {
+          Los avisos están bloqueados. Permítelos en el candado junto a la dirección de la página y vuelve a cargarla.
+        }
+        @case ('error') {
+          No se pudieron activar los avisos. Inténtalo otra vez.
+        }
+        @default {
+          Activa los avisos para enterarte cuando un expediente cambie o un contrato quede firmado.
+        }
+      }
+    </p>
+    <div class="mt-avisos__acciones">
+      <mt-button variant="ghost" (click)="ahoraNo()">Ahora no</mt-button>
+      @if (avisos.estado() !== 'bloqueado') {
+        <mt-button [loading]="avisos.estado() === 'activando'" (click)="avisos.activar()">Activar avisos</mt-button>
+      }
+    </div>
+  </aside>
+}
