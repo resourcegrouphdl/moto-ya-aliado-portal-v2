@@ -15,6 +15,17 @@ export const NAV_SECTIONS_POR_ROL: Record<RolAliado, NavSection[]> = {
         { label: 'Contratos', icon: 'description', route: '/administrador/contratos' },
         { label: 'Pagos', icon: 'payments', route: '/administrador/pagos' }
       ]
+    },
+    // El administrador también vende: sin esto, quien tiene los dos roles perdía las herramientas de ejecutivo.
+    {
+      title: 'Vender',
+      items: [
+        { label: 'Mis clientes', icon: 'person', route: '/ejecutivo/clientes' },
+        { label: 'Nueva solicitud', icon: 'assignment_add', route: '/ejecutivo/solicitud' },
+        { label: 'SOAT', icon: 'verified_user', route: '/ejecutivo/soat' },
+        { label: 'Calculadora', icon: 'calculate', route: '/ejecutivo/calculadora' },
+        { label: 'Mis ventas', icon: 'two_wheeler', route: '/ejecutivo/comisiones' }
+      ]
     }
   ],
   // El vendedor libre usa las mismas herramientas que el ejecutivo (sin «Mis ventas» hasta que exista su liquidación).
