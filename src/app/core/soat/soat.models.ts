@@ -302,6 +302,14 @@ export interface Precalificacion {
   simulacion: Simulacion | null;
 }
 
+export interface CalculoDeSoat {
+  plan: { precio: number; inicial: number | null; cuotas: { numero: number; fecha: string; monto: number }[]; totalPagado: number | null };
+  /** Por qué no hay cuotas, si no las hay. */
+  sinCreditoPor: string | null;
+  /** El texto listo para mandar al cliente. */
+  mensaje: string;
+}
+
 export interface Simulacion {
   conPrecioReferencial: boolean;
   cotizacion: {

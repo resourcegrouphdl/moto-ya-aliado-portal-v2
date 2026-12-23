@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   BandejaDeAvisos,
+  CalculoDeSoat,
   ConsultaDePlaca,
   DetalleDelPago,
   DocumentoDelCliente,
@@ -33,6 +34,10 @@ import {
 export class SoatApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.gatewayBaseUrl}/partner/soat`;
+
+  calcular(precio: number): Observable<CalculoDeSoat> {
+    return this.http.get<CalculoDeSoat>(`${this.base}/calculadora`, { params: { precio } });
+  }
 
   consultarPlaca(placa: string): Observable<ConsultaDePlaca> {
     return this.http.get<ConsultaDePlaca>(`${this.base}/consultas/placa/${encodeURIComponent(placa)}`);

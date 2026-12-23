@@ -107,6 +107,13 @@ export const routes: Routes = [
         loadComponent: () => import('./features/ejecutivo/pages/soat/soat-clientes.component').then((m) => m.SoatClientesComponent)
       },
       {
+        // Cuotas de un precio de SOAT sin abrir solicitud. Antes de ':id'.
+        path: 'ejecutivo/soat/calculadora',
+        canActivate: [rolGuard],
+        data: { allowedRoles: ROLES_VENDEDOR },
+        loadComponent: () => import('./features/ejecutivo/pages/soat/soat-calculadora.component').then((m) => m.SoatCalculadoraComponent)
+      },
+      {
         path: 'ejecutivo/soat/nuevo',
         canActivate: [rolGuard],
         data: { allowedRoles: ROLES_VENDEDOR },
