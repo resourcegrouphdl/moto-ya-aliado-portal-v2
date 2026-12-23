@@ -27,6 +27,11 @@ import { soles } from './soat.util';
       Nuevo SOAT
     </a>
 
+    <a class="soat-clientes" routerLink="/ejecutivo/soat/calculadora" data-testid="calculadora-soat">
+      <mt-icon name="calculate" [size]="20" />
+      Calculadora de cuotas
+    </a>
+
     <a class="soat-clientes" routerLink="/ejecutivo/soat/clientes" data-testid="mis-clientes">
       <mt-icon name="account_balance_wallet" [size]="20" />
       Mis clientes y comisión
