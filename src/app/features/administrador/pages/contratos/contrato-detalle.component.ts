@@ -61,7 +61,7 @@ const PASOS_FORMALIZACION: { estado: EstadoFormalizacion; label: string; icon: s
 ];
 
 const TIPO_DOCUMENTO_OPTIONS: SelectOption<TipoDocumentoContrato>[] = [
-  { label: 'Factura de la moto', value: 'FACTURA' },
+  { label: 'Factura o boleta de la moto', value: 'FACTURA' },
   { label: 'Boucher de pago inicial', value: 'BOUCHER' },
   { label: 'Evidencia de firma', value: 'EVIDENCIA_FIRMA' },
   { label: 'TIVE', value: 'TIVE' },
@@ -267,19 +267,19 @@ export class ContratoDetalleComponent {
             });
             if (datos.posibleProblemaCalidad) {
               this.avisoCalidadFactura.set(
-                datos.detalleProblemaCalidad ?? 'No se pudo leer la factura automáticamente — revisa los datos.'
+                datos.detalleProblemaCalidad ?? 'No se pudo leer el comprobante automáticamente — revisa los datos.'
               );
             }
           },
           error: () => {
             this.extrayendoFactura.set(false);
-            this.avisoCalidadFactura.set('No se pudo leer la factura automáticamente. Completa los datos manualmente.');
+            this.avisoCalidadFactura.set('No se pudo leer el comprobante automáticamente. Completa los datos manualmente.');
           }
         });
       },
       error: (e: HttpErrorResponse) => {
         this.subiendo.set(false);
-        this.error.set(mensajeDeSubida(e, 'No se pudo subir la factura.'));
+        this.error.set(mensajeDeSubida(e, 'No se pudo subir el comprobante.'));
       }
     });
   }
@@ -295,7 +295,7 @@ export class ContratoDetalleComponent {
       const solicitud = this.facturaSubida();
       if (!solicitud) return;
       if (!numeroChasis || !color || !marca || !modelo || !anio || !numeroMotor) {
-        this.error.set('Completa marca, modelo, año, color, n° de motor y n° de chasis antes de registrar la factura.');
+        this.error.set('Completa marca, modelo, año, color, n° de motor y n° de chasis antes de registrar el comprobante.');
         return;
       }
       this.registrar({ tipoDocumento, documentoId: solicitud.documentoId, monto, numeroChasis, color, marca, modelo, anio, numeroMotor });

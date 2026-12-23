@@ -132,7 +132,7 @@ export const ESTADO_FORMALIZACION_LABEL: Record<EstadoFormalizacion, string> = {
 
 export const TIPO_DOCUMENTO_LABEL: Record<TipoDocumentoContrato, string> = {
   BOUCHER: 'Boucher de pago inicial',
-  FACTURA: 'Factura de la moto',
+  FACTURA: 'Factura o boleta de la moto',
   EVIDENCIA_FIRMA: 'Evidencia de firma',
   TIVE: 'TIVE',
   SOAT: 'SOAT',
