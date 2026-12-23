@@ -62,7 +62,7 @@
       </dl>
 
       @if (c.vehiculoReferencia; as v) {
-        <p class="documentos-subtitulo">Vehículo registrado en la venta — usa estos datos al subir la factura</p>
+        <p class="documentos-subtitulo">Vehículo registrado en la venta — usa estos datos al subir la factura o boleta</p>
         <dl class="contrato-detalle__facts">
           <div><dt>Marca / modelo</dt><dd>{{ v.marca }} {{ v.modelo }} ({{ v.anio }})</dd></div>
           @if (v.color) {
@@ -167,15 +167,15 @@
           }
           @if (esFactura()) {
             <label class="documentos-form__file">
-              Archivo de la factura
+              Archivo de la factura o boleta
               <input type="file" [disabled]="subiendo() || extrayendoFactura()" (change)="onArchivoSeleccionado($event)" />
             </label>
             @if (subiendo() && !facturaSubida()) {
-              <p class="contrato-detalle__empty">Subiendo la factura…</p>
+              <p class="contrato-detalle__empty">Subiendo el comprobante…</p>
             } @else if (extrayendoFactura()) {
-              <p class="contrato-detalle__empty">Leyendo la factura y buscando marca, modelo, año, color, motor y chasis…</p>
+              <p class="contrato-detalle__empty">Leyendo el comprobante y buscando marca, modelo, año, color, motor y chasis…</p>
             } @else if (facturaSubida()) {
-              <p class="contrato-detalle__empty">Factura subida — revisa y corrige los datos antes de registrar.</p>
+              <p class="contrato-detalle__empty">Comprobante subido — revisa y corrige los datos antes de registrar.</p>
             }
             @if (avisoCalidadFactura()) {
               <mt-alert variant="warning">{{ avisoCalidadFactura() }}</mt-alert>
@@ -185,7 +185,7 @@
             }
             @if (lecturaFactura(); as factura) {
               <p class="text-muted">
-                Según la factura:@if (factura.tipoComprobante) { {{ factura.tipoComprobante }} }
+                Según el comprobante:@if (factura.tipoComprobante) { {{ factura.tipoComprobante }} }
                 @if (factura.serie) { {{ factura.serie }}-{{ factura.numero }} }
                 @if (factura.rucEmisor) { · RUC {{ factura.rucEmisor }} }
                 @if (factura.fechaEmision) { · emitida el {{ factura.fechaEmision }} }
@@ -210,7 +210,7 @@
             [disabled]="esFactura() ? !facturaSubida() || extrayendoFactura() : !archivoSeleccionado()"
             (click)="subirDocumento()"
           >
-            {{ esFactura() ? 'Registrar factura' : 'Subir documento' }}
+            {{ esFactura() ? 'Registrar comprobante' : 'Subir documento' }}
           </mt-button>
         </form>
       }
