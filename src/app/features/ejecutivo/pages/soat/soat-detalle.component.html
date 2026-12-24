@@ -93,6 +93,10 @@
     </section>
   }
 
+  @if (seguimiento()?.estado === 'EN_COTIZACION') {
+    <mt-alert variant="info">Estamos cotizando el precio. Te avisamos cuando esté listo para que se lo muestres al cliente.</mt-alert>
+  }
+
   @if (puedePedirPrecio()) {
     <section class="det-seccion">
       <h2>Precio</h2>
