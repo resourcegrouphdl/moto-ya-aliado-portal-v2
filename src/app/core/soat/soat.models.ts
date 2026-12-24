@@ -275,6 +275,8 @@ export interface ConsultaDePlaca {
 }
 
 export interface RegistrarSolicitudRequest {
+  /** Cómo autorizó el cliente. Con esto el precio se pide solo al registrar (DEC-273). */
+  consentimiento?: string;
   modalidad: Modalidad;
   tipoDocumento: TipoDocumentoIdentidad;
   numeroDocumento: string;

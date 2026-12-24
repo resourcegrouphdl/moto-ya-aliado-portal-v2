@@ -34,9 +34,9 @@ const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
         </div>
         <p class="nuevo__nota">
           @if (esCredito()) {
-            A crédito: el cliente paga una inicial y el resto en 8 cuotas semanales. Primero se ve si el cliente califica; después hacen falta la moto, su documento y la TIVE.
+            A crédito: el cliente paga una inicial y el resto en 8 cuotas semanales. Primero se ve si el cliente califica; luego te damos el precio y, si el cliente lo acepta, se evalúa el crédito con su documento y la TIVE.
           } @else {
-            Al contado: el cliente paga el SOAT completo a la cuenta de la empresa.
+            Al contado: el cliente paga el SOAT completo a la cuenta de la empresa. Primero te damos el precio; si el cliente lo acepta, se cobra.
           }
         </p>
 
@@ -46,11 +46,11 @@ const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
           <button type="button" class="chip" role="radio" [attr.aria-checked]="tipoDocumento() === 'CARNET_EXTRANJERIA'" [class.chip--activo]="tipoDocumento() === 'CARNET_EXTRANJERIA'" (click)="elegirTipoDocumento('CARNET_EXTRANJERIA')">Carné de extranjería</button>
         </div>
         <mt-input label="Número de documento" name="documento" [ngModel]="documento()" (ngModelChange)="escribirDocumento($event)" inputmode="numeric" autocomplete="off" icon="badge" [errorMessage]="documento() && !documentoValido() ? 'Revisa el número de documento.' : undefined" />
+        <label class="nuevo__autoriza">
+          <input type="checkbox" [checked]="autorizo()" (change)="autorizo.set($any($event.target).checked)" data-testid="autoriza" />
+          <span>El cliente autoriza que consultemos sus datos</span>
+        </label>
         @if (esCredito()) {
-          <label class="nuevo__autoriza">
-            <input type="checkbox" [checked]="autorizo()" (change)="autorizo.set($any($event.target).checked)" data-testid="autoriza" />
-            <span>El cliente autoriza que consultemos sus datos</span>
-          </label>
           <mt-button variant="secondary" [disabled]="!puedePrecalificar()" [loading]="precalificando()" (click)="precalificar()" data-testid="precalificar">Ver si califica</mt-button>
           @if (precalificacion(); as p) {
             @switch (p.resultado) {
@@ -122,7 +122,7 @@ const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
           <a class="nuevo__existente" [routerLink]="['/ejecutivo/soat', existenteId()]">Ver la solicitud existente</a>
         }
 
-        <mt-button type="submit" [disabled]="!puedeCrear()" [loading]="enviando()" data-testid="crear-soat">Crear solicitud</mt-button>
+        <mt-button type="submit" [disabled]="!puedeCrear()" [loading]="enviando()" data-testid="crear-soat">Pedir el precio</mt-button>
       </form>
     </mt-card>
   `,
@@ -257,6 +257,7 @@ export class SoatNuevoComponent {
     const c = this.consulta();
     return (
       this.puedeSeguir() &&
+      this.autorizo() &&
       c !== null &&
       !c.yaTieneSolicitudEnCurso &&
       this.documentoValido() &&
@@ -349,6 +350,7 @@ export class SoatNuevoComponent {
     const credito = this.esCredito();
     const pedido: RegistrarSolicitudRequest = {
       modalidad: this.modalidad(),
+      consentimiento: 'Declarado por quien registra: el cliente autorizó la consulta de sus datos.',
       tipoDocumento: this.tipoDocumento(),
       numeroDocumento: this.documento(),
       placa: this.placaNormalizada(),
