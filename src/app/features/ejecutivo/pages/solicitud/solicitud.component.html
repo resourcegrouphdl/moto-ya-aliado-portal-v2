@@ -45,15 +45,15 @@
         Datos personales
       </h3>
       <form [formGroup]="formTitular" class="form-grid" (ngSubmit)="continuarTitular()">
-        <mt-select class="span-4" label="Tipo de documento" formControlName="tipoDocumento" [options]="tiposDocumento" />
+        <mt-select class="span-4 campo-tipo-doc" label="Tipo de documento" formControlName="tipoDocumento" [options]="tiposDocumento" />
         <mt-input
-          class="span-8"
+          class="span-8 campo-num-doc"
           label="Número de documento"
           formControlName="numeroDocumento"
           inputmode="numeric"
           icon="badge"
           [loading]="buscandoDniTitular()"
-          [errorMessage]="errorDniTitular()"
+          [errorMessage]="errorDniTitular() || errorDe(formTitular.controls.numeroDocumento)"
           hint="Autocompleta nombres y apellidos al escribir el documento"
         />
 
@@ -68,13 +68,13 @@
           </mt-alert>
         }
 
-        <mt-input class="span-6" label="Nombres" formControlName="nombres" />
-        <mt-input class="span-6" label="Apellido paterno" formControlName="apellidoPaterno" />
-        <mt-input class="span-6" label="Apellido materno" formControlName="apellidoMaterno" />
-        <mt-input class="span-6" label="Teléfono" formControlName="telefono" type="tel" icon="call" />
+        <mt-input class="span-6" label="Nombres" formControlName="nombres" [errorMessage]="errorDe(formTitular.controls.nombres)" />
+        <mt-input class="span-6" label="Apellido paterno" formControlName="apellidoPaterno" [errorMessage]="errorDe(formTitular.controls.apellidoPaterno)" />
+        <mt-input class="span-6" [label]="formTitular.controls.tipoDocumento.value === 'DNI' ? 'Apellido materno' : 'Apellido materno (opcional)'" formControlName="apellidoMaterno" [errorMessage]="errorDe(formTitular.controls.apellidoMaterno)" />
+        <mt-input class="span-6" label="Teléfono" formControlName="telefono" [errorMessage]="errorDe(formTitular.controls.telefono)" type="tel" icon="call" />
 
         <mt-input class="span-12" label="Correo electrónico" formControlName="email" type="email" icon="mail" hint="Obligatorio: se usa para la firma digital"
-          [errorMessage]="formTitular.controls.email.touched && formTitular.controls.email.invalid ? 'Escribe un correo válido' : ''" />
+          [errorMessage]="errorDe(formTitular.controls.email)" />
         @if (emailTitularTexto().trim() && formTitular.controls.email.valid) {
           <mt-verificacion-email class="span-12" [email]="emailTitularTexto()" (verificadoChange)="correoVerificado.set($event)" />
         }
@@ -129,6 +129,9 @@
             Paso {{ pasoIndex() + 1 }} de {{ pasos.length }}
           }
         </span>
+        @if (intentoFallido() === paso() && formTitular.invalid) {
+          <p class="step-actions__error" role="alert">Para continuar revisa: {{ pendientes(formTitular) }}</p>
+        }
         <div class="step-actions__group">
           @if (pasoIndex() > 0) {
             <mt-button variant="ghost" (click)="atras()">Atrás</mt-button>
@@ -218,15 +221,15 @@
         Datos personales
       </h3>
       <form [formGroup]="formAvalista" class="form-grid" (ngSubmit)="continuarAvalista()">
-        <mt-select class="span-4" label="Tipo de documento" formControlName="tipoDocumento" [options]="tiposDocumento" />
+        <mt-select class="span-4 campo-tipo-doc" label="Tipo de documento" formControlName="tipoDocumento" [options]="tiposDocumento" />
         <mt-input
-          class="span-8"
+          class="span-8 campo-num-doc"
           label="Número de documento"
           formControlName="numeroDocumento"
           inputmode="numeric"
           icon="badge"
           [loading]="buscandoDniAvalista()"
-          [errorMessage]="errorDniAvalista()"
+          [errorMessage]="errorDniAvalista() || errorDe(formAvalista.controls.numeroDocumento)"
           hint="Autocompleta nombres y apellidos al escribir el documento"
         />
 
@@ -263,13 +266,13 @@
           </mt-alert>
         }
 
-        <mt-input class="span-4" label="Nombres" formControlName="nombres" />
-        <mt-input class="span-4" label="Apellido paterno" formControlName="apellidoPaterno" />
-        <mt-input class="span-4" label="Apellido materno" formControlName="apellidoMaterno" />
+        <mt-input class="span-4" label="Nombres" formControlName="nombres" [errorMessage]="errorDe(formAvalista.controls.nombres)" />
+        <mt-input class="span-4" label="Apellido paterno" formControlName="apellidoPaterno" [errorMessage]="errorDe(formAvalista.controls.apellidoPaterno)" />
+        <mt-input class="span-4" [label]="formAvalista.controls.tipoDocumento.value === 'DNI' ? 'Apellido materno' : 'Apellido materno (opcional)'" formControlName="apellidoMaterno" [errorMessage]="errorDe(formAvalista.controls.apellidoMaterno)" />
 
-        <mt-input class="span-6" label="Teléfono" formControlName="telefono" type="tel" icon="call" />
+        <mt-input class="span-6" label="Teléfono" formControlName="telefono" [errorMessage]="errorDe(formAvalista.controls.telefono)" type="tel" icon="call" />
         <mt-input class="span-6" label="Correo electrónico del aval" formControlName="email" type="email" icon="mail" hint="Obligatorio: se usa para la firma digital"
-          [errorMessage]="formAvalista.controls.email.touched && formAvalista.controls.email.invalid ? 'Escribe un correo válido' : ''" />
+          [errorMessage]="errorDe(formAvalista.controls.email)" />
         <mt-select class="span-6" label="Relación con el titular" formControlName="relacion" [options]="relaciones" />
 
         <mt-date-input
@@ -315,6 +318,9 @@
 
       <div card-footer class="step-actions">
         <span class="step-actions__hint">Paso {{ pasoIndex() + 1 }} de {{ pasos.length }}</span>
+        @if (intentoFallido() === paso() && formAvalista.invalid) {
+          <p class="step-actions__error" role="alert">Para continuar revisa: {{ pendientes(formAvalista) }}</p>
+        }
         <div class="step-actions__group">
           @if (pasoIndex() > 0) {
             <mt-button variant="ghost" (click)="atras()">Atrás</mt-button>
@@ -435,17 +441,17 @@
       }
 
       <form [formGroup]="formVehiculo" class="form-grid" (ngSubmit)="continuarVehiculo()">
-        <mt-input class="span-6" label="Marca" formControlName="marca" icon="two_wheeler" />
-        <mt-input class="span-6" label="Modelo" formControlName="modelo" />
+        <mt-input class="span-6" label="Marca" formControlName="marca" [errorMessage]="errorDe(formVehiculo.controls.marca)" icon="two_wheeler" />
+        <mt-input class="span-6" label="Modelo" formControlName="modelo" [errorMessage]="errorDe(formVehiculo.controls.modelo)" />
 
-        <mt-input class="span-4 m-6" label="Año" formControlName="anio" type="number" />
+        <mt-input class="span-4 m-6" label="Año" formControlName="anio" [errorMessage]="errorDe(formVehiculo.controls.anio)" type="number" />
         <mt-input class="span-4 m-6" label="Color" formControlName="color" />
         <mt-input class="span-4" label="Placa (si tiene)" formControlName="placa" />
 
         <mt-input class="span-6" label="N° de motor" formControlName="numeroMotor" />
         <mt-input class="span-6" label="N° de chasis" formControlName="numeroChasis" />
 
-        <mt-input class="span-12" label="Precio de la moto (S/)" formControlName="precioVehiculo" type="number" icon="payments" />
+        <mt-input class="span-12" label="Precio de la moto (S/)" formControlName="precioVehiculo" [errorMessage]="errorDe(formVehiculo.controls.precioVehiculo)" type="number" icon="payments" />
 
         <mt-input class="span-6 m-6" label="Inicial (S/)" formControlName="inicialIngresada" type="number" icon="savings" />
         <mt-input class="span-6 m-6" label="Cuotas deseadas" formControlName="numeroPeriodos" type="number" />
@@ -455,6 +461,9 @@
 
       <div card-footer class="step-actions">
         <span class="step-actions__hint">Paso {{ pasoIndex() + 1 }} de {{ pasos.length }}</span>
+        @if (intentoFallido() === paso() && formVehiculo.invalid) {
+          <p class="step-actions__error" role="alert">Para continuar revisa: {{ pendientes(formVehiculo) }}</p>
+        }
         <div class="step-actions__group">
           @if (pasoIndex() > 0) {
             <mt-button variant="ghost" (click)="atras()">Atrás</mt-button>
@@ -490,12 +499,15 @@
 
       @if (puedeAgregarReferencia() && mostrarFormReferencia()) {
         <form [formGroup]="formReferencia" class="form-grid" (ngSubmit)="agregarReferencia()">
-          <mt-input class="span-6" label="Nombres" formControlName="nombres" />
-          <mt-input class="span-6" label="Apellidos" formControlName="apellidos" />
-          <mt-input class="span-6" label="Teléfono" formControlName="telefono" type="tel" icon="call" />
+          <mt-input class="span-6" label="Nombres" formControlName="nombres" [errorMessage]="errorDe(formReferencia.controls.nombres)" />
+          <mt-input class="span-6" label="Apellidos" formControlName="apellidos" [errorMessage]="errorDe(formReferencia.controls.apellidos)" />
+          <mt-input class="span-6" label="Teléfono" formControlName="telefono" [errorMessage]="errorDe(formReferencia.controls.telefono)" type="tel" icon="call" />
           <mt-select class="span-6" label="Relación" formControlName="relacion" [options]="relaciones" />
         </form>
 
+        @if (intentoFallido() === paso() && formReferencia.invalid) {
+          <p class="step-actions__error" role="alert">Para continuar revisa: {{ pendientes(formReferencia) }}</p>
+        }
         <button type="button" class="link-button link-button--action" (click)="agregarReferencia()">
           <mt-icon name="add" [size]="18" />
           Agregar esta referencia

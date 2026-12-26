@@ -1,9 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SolicitudDocumentosService } from '../../../../core/documentos/solicitud-documentos.service';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, catchError, debounceTime, distinctUntilChanged, filter, forkJoin, map, of, switchMap, tap, throwError } from 'rxjs';
 
 import { GeocodificadorService } from '../../../../core/geo/geocodificador.service';
@@ -141,6 +141,32 @@ const RELACIONES: SelectOption<string>[] = [
   { label: 'Otro', value: 'Otro' }
 ];
 
+/** Formatos que acepta motoya-api (ver `Cliente.java`). El teléfono es laxo a propósito: hay números extranjeros. */
+const DNI = /^\d{8}$/;
+const CARNET = /^[A-Za-z0-9]{6,15}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TELEFONO = /^\+?[\d ]{9,15}$/;
+
+const ETIQUETAS: Record<string, string> = {
+  tipoDocumento: 'Tipo de documento',
+  numeroDocumento: 'Número de documento',
+  nombres: 'Nombres',
+  apellidoPaterno: 'Apellido paterno',
+  apellidoMaterno: 'Apellido materno',
+  apellidos: 'Apellidos',
+  telefono: 'Teléfono',
+  email: 'Correo',
+  fechaNacimiento: 'Fecha de nacimiento',
+  ubicacion: 'Departamento, provincia y distrito',
+  direccion: 'Dirección',
+  relacion: 'Relación',
+  marca: 'Marca',
+  modelo: 'Modelo',
+  anio: 'Año',
+  precioVehiculo: 'Precio de la moto',
+  incluyeSoat: 'SOAT'
+};
+
 /**
  * Wizard de originación (BC-01). Progresivo, no un formulario gigante que se
  * envía al final: cada paso llama al backend real apenas se completa (mismo
@@ -229,12 +255,16 @@ export class SolicitudComponent {
   private readonly documentosSolicitud = inject(SolicitudDocumentosService);
   private readonly route = inject(ActivatedRoute);
   private readonly preCalificacionApi = inject(PreCalificacionApiService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly modalService = inject(ModalService);
   private readonly authService = inject(AuthService);
   private readonly inventarioApi = inject(InventarioApiService);
 
   protected readonly pasos = PASOS;
   protected readonly tiposDocumento = TIPOS_DOCUMENTO;
+
+  /** Paso en el que se pulsó «Continuar» con campos sin completar o mal escritos; muestra el resumen junto al botón. */
+  protected readonly intentoFallido = signal<Paso | null>(null);
   protected readonly relaciones = RELACIONES;
   protected readonly nacionalidades = NACIONALIDAD_OPTIONS;
   protected readonly estadosCiviles = ESTADO_CIVIL_OPTIONS;
@@ -319,9 +349,9 @@ export class SolicitudComponent {
     nombres: ['', Validators.required],
     apellidoPaterno: ['', Validators.required],
     apellidoMaterno: ['', Validators.required],
-    telefono: [''],
+    telefono: ['', Validators.pattern(TELEFONO)],
     // DEC-229: el correo es obligatorio (firma digital).
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.pattern(EMAIL)]],
     // Ubicación (departamento/provincia/distrito del catálogo + su código) en un solo control: los tres selects
     // se habilitan en cascada y no se puede guardar un distrito que no pertenezca a su provincia (ver
     // UbigeoSelectorComponent). `direccion` es la dirección ESCRITA — la del recibo — y es la que imprime el
@@ -345,9 +375,9 @@ export class SolicitudComponent {
     nombres: ['', Validators.required],
     apellidoPaterno: ['', Validators.required],
     apellidoMaterno: ['', Validators.required],
-    telefono: [''],
+    telefono: ['', Validators.pattern(TELEFONO)],
     // DEC-229: el correo del aval también es obligatorio (firma digital).
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.pattern(EMAIL)]],
     ubicacion: [UBICACION_VACIA, ubicacionRequerida],
     direccion: ['', Validators.required],
     referencia: [''],
@@ -588,7 +618,7 @@ export class SolicitudComponent {
   protected readonly formReferencia = this.fb.nonNullable.group({
     nombres: ['', Validators.required],
     apellidos: ['', Validators.required],
-    telefono: ['', Validators.required],
+    telefono: ['', [Validators.required, Validators.pattern(TELEFONO)]],
     relacion: ['Amigo(a)', Validators.required]
   });
 
@@ -597,6 +627,8 @@ export class SolicitudComponent {
   protected readonly puedeContinuarReferencias = computed(() => this.referencias().length >= 2);
 
   constructor() {
+    this.validarSegunTipoDocumento(this.formTitular);
+    this.validarSegunTipoDocumento(this.formAvalista);
     this.ubicarDomicilio(this.formTitular);
     this.ubicarDomicilio(this.formAvalista);
     this.configurarDocumentoTitular();
@@ -1031,11 +1063,61 @@ export class SolicitudComponent {
     });
   }
 
-  continuarTitular(): void {
-    if (this.formTitular.invalid) {
-      this.formTitular.markAllAsTouched();
-      return;
+  /**
+   * Las mismas reglas que aplica motoya-api (`Cliente.crear`): el número depende del tipo de documento y el
+   * apellido materno solo se exige con DNI (un carné de extranjería puede tener un solo apellido).
+   */
+  private validarSegunTipoDocumento(form: typeof this.formTitular | typeof this.formAvalista): void {
+    const aplicar = (tipo: TipoDocumentoIdentidad): void => {
+      const esDni = tipo === 'DNI';
+      const { apellidoMaterno, numeroDocumento } = form.controls;
+      apellidoMaterno.setValidators(esDni ? [Validators.required] : []);
+      numeroDocumento.setValidators([Validators.required, Validators.pattern(esDni ? DNI : CARNET)]);
+      apellidoMaterno.updateValueAndValidity({ emitEvent: false });
+      numeroDocumento.updateValueAndValidity({ emitEvent: false });
+    };
+    aplicar(form.controls.tipoDocumento.value);
+    form.controls.tipoDocumento.valueChanges.pipe(takeUntilDestroyed()).subscribe(aplicar);
+  }
+
+  /** Texto en rojo bajo el campo: vacío mientras no se haya tocado o esté bien. */
+  protected errorDe(control: AbstractControl): string {
+    if (!control.touched || !control.errors) return '';
+    if (control.errors['required']) return 'Falta completar este campo';
+    if (control.errors['min']) return 'El valor es demasiado bajo';
+    const patron = String(control.errors['pattern']?.requiredPattern ?? '');
+    if (patron.includes('@')) return 'Escribe un correo válido, como nombre@dominio.com';
+    if (patron === String(DNI)) return 'El DNI tiene 8 dígitos';
+    if (patron === String(CARNET)) return 'El carné tiene entre 6 y 15 letras o números';
+    return 'Escribe solo números, mínimo 9';
+  }
+
+  /** Nombres de los campos que impiden avanzar, para decirlo junto al botón. */
+  protected pendientes(form: FormGroup): string {
+    return Object.entries(form.controls)
+      .filter(([, control]) => control.invalid)
+      .map(([campo]) => ETIQUETAS[campo] ?? campo)
+      .join(', ');
+  }
+
+  /** `true` si se puede avanzar; si no, marca en rojo, muestra el resumen y lleva al primer campo con problema. */
+  private revisar(form: FormGroup): boolean {
+    if (form.valid) {
+      this.intentoFallido.set(null);
+      return true;
     }
+    form.markAllAsTouched();
+    this.intentoFallido.set(this.paso());
+    setTimeout(() => {
+      const campo = this.host.nativeElement.querySelector<HTMLElement>('form [formcontrolname].ng-invalid');
+      campo?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      campo?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true });
+    });
+    return false;
+  }
+
+  continuarTitular(): void {
+    if (!this.revisar(this.formTitular)) return;
     // Defensivo — el botón ya queda [disabled] en el template (zonaBloqueaAvanceTitular()), esto cubre cualquier
     // otro disparador del submit (ej. Enter dentro de un input del form).
     if (this.zonaBloqueaAvanceTitular()) {
@@ -1166,10 +1248,7 @@ export class SolicitudComponent {
   }
 
   continuarAvalista(): void {
-    if (this.formAvalista.invalid) {
-      this.formAvalista.markAllAsTouched();
-      return;
-    }
+    if (!this.revisar(this.formAvalista)) return;
     // Defensivo — el botón ya queda [disabled] en el template (zonaBloqueaAvanceAvalista()).
     if (this.zonaBloqueaAvanceAvalista() || this.avalMutuoAvalista()) {
       return;
@@ -1266,10 +1345,7 @@ export class SolicitudComponent {
   }
 
   continuarVehiculo(): void {
-    if (this.formVehiculo.invalid) {
-      this.formVehiculo.markAllAsTouched();
-      return;
-    }
+    if (!this.revisar(this.formVehiculo)) return;
     const solicitud = this.solicitud();
     if (!solicitud) return;
 
@@ -1301,10 +1377,7 @@ export class SolicitudComponent {
   }
 
   agregarReferencia(): void {
-    if (this.formReferencia.invalid) {
-      this.formReferencia.markAllAsTouched();
-      return;
-    }
+    if (!this.revisar(this.formReferencia)) return;
     const solicitud = this.solicitud();
     if (!solicitud) return;
 
